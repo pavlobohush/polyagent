@@ -1,0 +1,317 @@
+{
+ "built": "2026-11-18 10:59",
+ "days": "11.11–18.11",
+ "rule": "средний вклад по всем сочетаниям остальных фильтров в плюсе и в плюсе не меньше чем в 80% сочетаний",
+ "filters": {
+  "range": [
+   "pl",
+   "wild",
+   "nocard"
+  ],
+  "setups": [
+   "pl",
+   "ps",
+   "nocard"
+  ],
+  "scalp": [
+   "pl",
+   "thin",
+   "conf",
+   "nocard"
+  ],
+  "rscalp": [
+   "pl",
+   "nocard"
+  ]
+ },
+ "detail": {
+  "range": {
+   "pl": {
+    "mean": 319.0,
+    "share_positive": 1.0,
+    "min": 76.0,
+    "max": 858.6,
+    "signals": 1
+   },
+   "ps": {
+    "mean": -113.4,
+    "share_positive": 0.0,
+    "min": -195.0,
+    "max": -51.1,
+    "signals": 1
+   },
+   "runl": {
+    "mean": 13.0,
+    "share_positive": 0.594,
+    "min": -21.1,
+    "max": 69.2,
+    "signals": 1
+   },
+   "runs": {
+    "mean": -15.0,
+    "share_positive": 0.375,
+    "min": -60.9,
+    "max": 11.9,
+    "signals": 1
+   },
+   "thin": {
+    "mean": -50.5,
+    "share_positive": 0.359,
+    "min": -449.0,
+    "max": 295.8,
+    "signals": 1
+   },
+   "wild": {
+    "mean": 31.4,
+    "share_positive": 0.885,
+    "min": -46.1,
+    "max": 146.0,
+    "signals": 1
+   },
+   "conf": {
+    "mean": -30.4,
+    "share_positive": 0.102,
+    "min": -81.8,
+    "max": 55.2,
+    "signals": 1
+   },
+   "chase": {
+    "mean": -6.8,
+    "share_positive": 0.486,
+    "min": -49.7,
+    "max": 19.8,
+    "signals": 1
+   },
+   "nocard": {
+    "mean": 364.7,
+    "share_positive": 1.0,
+    "min": 122.5,
+    "max": 902.9,
+    "signals": 1
+   },
+   "wide35": {
+    "mean": -83.7,
+    "share_positive": 0.27,
+    "min": -443.9,
+    "max": 281.5,
+    "signals": 1
+   }
+  },
+  "setups": {
+   "pl": {
+    "mean": 64.8,
+    "share_positive": 1.0,
+    "min": 11.6,
+    "max": 177.3,
+    "signals": 1
+   },
+   "ps": {
+    "mean": 28.7,
+    "share_positive": 0.938,
+    "min": -13.0,
+    "max": 121.5,
+    "signals": 1
+   },
+   "runl": {
+    "mean": -3.9,
+    "share_positive": 0.477,
+    "min": -70.1,
+    "max": 18.7,
+    "signals": 1
+   },
+   "runs": {
+    "mean": -17.3,
+    "share_positive": 0.133,
+    "min": -77.9,
+    "max": 118.8,
+    "signals": 1
+   },
+   "thin": {
+    "mean": 0.0,
+    "share_positive": 0.0,
+    "min": 0.0,
+    "max": 0.0,
+    "signals": 0
+   },
+   "wild": {
+    "mean": -64.4,
+    "share_positive": 0.043,
+    "min": -242.3,
+    "max": 37.2,
+    "signals": 1
+   },
+   "conf": {
+    "mean": -12.2,
+    "share_positive": 0.039,
+    "min": -57.5,
+    "max": 78.9,
+    "signals": 1
+   },
+   "chase": {
+    "mean": 8.0,
+    "share_positive": 0.336,
+    "min": -103.7,
+    "max": 93.3,
+    "signals": 1
+   },
+   "nocard": {
+    "mean": 44.9,
+    "share_positive": 0.824,
+    "min": -22.3,
+    "max": 150.2,
+    "signals": 1
+   },
+   "wide35": {
+    "mean": -84.3,
+    "share_positive": 0.184,
+    "min": -238.7,
+    "max": 60.2,
+    "signals": 1
+   }
+  },
+  "scalp": {
+   "pl": {
+    "mean": 128.6,
+    "share_positive": 1.0,
+    "min": 64.2,
+    "max": 236.0,
+    "signals": 1
+   },
+   "ps": {
+    "mean": -34.4,
+    "share_positive": 0.0,
+    "min": -64.8,
+    "max": -20.5,
+    "signals": 1
+   },
+   "runl": {
+    "mean": -8.6,
+    "share_positive": 0.125,
+    "min": -34.3,
+    "max": 5.1,
+    "signals": 1
+   },
+   "runs": {
+    "mean": 2.9,
+    "share_positive": 0.688,
+    "min": -5.7,
+    "max": 18.0,
+    "signals": 1
+   },
+   "thin": {
+    "mean": 60.8,
+    "share_positive": 0.984,
+    "min": -4.1,
+    "max": 149.7,
+    "signals": 1
+   },
+   "wild": {
+    "mean": 1.2,
+    "share_positive": 0.287,
+    "min": -13.1,
+    "max": 19.5,
+    "signals": 1
+   },
+   "conf": {
+    "mean": 15.7,
+    "share_positive": 0.992,
+    "min": -0.3,
+    "max": 35.5,
+    "signals": 1
+   },
+   "chase": {
+    "mean": 5.7,
+    "share_positive": 0.625,
+    "min": -2.2,
+    "max": 22.7,
+    "signals": 1
+   },
+   "nocard": {
+    "mean": 72.6,
+    "share_positive": 1.0,
+    "min": 17.1,
+    "max": 184.0,
+    "signals": 1
+   },
+   "wide35": {
+    "mean": -20.0,
+    "share_positive": 0.182,
+    "min": -63.7,
+    "max": 47.1,
+    "signals": 1
+   }
+  },
+  "rscalp": {
+   "pl": {
+    "mean": 324.0,
+    "share_positive": 1.0,
+    "min": 73.9,
+    "max": 705.5,
+    "signals": 1
+   },
+   "ps": {
+    "mean": -47.6,
+    "share_positive": 0.0,
+    "min": -87.4,
+    "max": -11.6,
+    "signals": 1
+   },
+   "runl": {
+    "mean": -2.8,
+    "share_positive": 0.109,
+    "min": -21.3,
+    "max": 3.1,
+    "signals": 1
+   },
+   "runs": {
+    "mean": -1.5,
+    "share_positive": 0.25,
+    "min": -7.9,
+    "max": 5.3,
+    "signals": 1
+   },
+   "thin": {
+    "mean": 85.7,
+    "share_positive": 0.625,
+    "min": -98.7,
+    "max": 338.3,
+    "signals": 1
+   },
+   "wild": {
+    "mean": 4.9,
+    "share_positive": 0.375,
+    "min": -1.2,
+    "max": 30.1,
+    "signals": 1
+   },
+   "conf": {
+    "mean": -1.4,
+    "share_positive": 0.395,
+    "min": -26.3,
+    "max": 27.2,
+    "signals": 1
+   },
+   "chase": {
+    "mean": -0.5,
+    "share_positive": 0.0,
+    "min": -1.9,
+    "max": 0.0,
+    "signals": 1
+   },
+   "nocard": {
+    "mean": 252.2,
+    "share_positive": 1.0,
+    "min": 68.7,
+    "max": 547.8,
+    "signals": 1
+   },
+   "wide35": {
+    "mean": 21.9,
+    "share_positive": 0.496,
+    "min": -47.7,
+    "max": 142.2,
+    "signals": 1
+   }
+  }
+ }
+}

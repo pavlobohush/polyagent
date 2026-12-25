@@ -1,0 +1,1628 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>polyagent · рынок</title>
+<style>
+  :root { --bg:#0f1419; --panel:#161c24; --line:#273242; --fg:#dfe6ee; --muted:#8a97a8; --up:#3ddc97; --dn:#ff6b6b;
+          --top:#ffb347; --bot:#5aa9ff; --accent:#8c98ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:13px/1.45 system-ui, "Segoe UI", sans-serif; }
+  header { display:flex; flex-wrap:wrap; gap:8px 18px; align-items:baseline; padding:10px 16px; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--bg); z-index:2; }
+  header h1 { font-size:15px; margin:0; font-weight:600; }
+  header .st { color:var(--muted); font-variant-numeric:tabular-nums; }
+  .dirsw { display:inline-flex; gap:6px; }
+  .dirsw button { background:var(--panel); border:1px solid var(--line); color:var(--muted); padding:3px 10px; border-radius:999px; cursor:pointer; font:inherit; font-size:12px; }
+  .dirsw button.off { background:#4a1d1d; border-color:#ff6b6b; color:#ffb3b3; font-weight:600; }
+  header input { background:var(--panel); border:1px solid var(--line); color:var(--fg); padding:4px 8px; border-radius:6px; width:150px; }
+  .tabs { flex-basis:100%; display:flex; gap:6px; overflow-x:auto; padding:2px 0 2px; scrollbar-width:none; }
+  .tabs::-webkit-scrollbar { display:none; }
+  .tabs button { background:var(--panel); border:1px solid var(--line); color:var(--muted); padding:5px 11px; border-radius:999px; cursor:pointer; white-space:nowrap; font:inherit; }
+  .tabs button:hover { color:var(--fg); }
+  .tabs button.on { background:var(--accent); border-color:var(--accent); color:#0f1419; font-weight:600; }
+  .tabs button i { font-style:normal; margin-left:6px; font-size:11px; opacity:.85; }
+  .tabs button i:empty { display:none; }
+  .tabs button[hidden], main [data-tab][hidden] { display:none !important; }
+  .mhead button.on { background:var(--accent); color:#0f1419; border-color:var(--accent); }
+  .markform { background:var(--panel); border:1px solid var(--accent); border-radius:8px; padding:8px 10px; margin:6px 0; font-size:12px; }
+  .markform input, .markform select { background:var(--bg); border:1px solid var(--line); color:var(--fg); padding:3px 6px; border-radius:5px; margin:2px 0; width:100%; }
+  .markform button { margin-top:6px; }
+  ul.sig { list-style:none; margin:0; padding:0; }
+  ul.sig li { padding:4px 0; border-bottom:1px solid var(--line); }
+  ul.sig li.s2 b { color:var(--top); }
+  ul.sig li.s3 { font-weight:600; }
+  ul.sig li.s3 b { color:#ff6b6b; }
+  .mark-x { cursor:pointer; color:var(--dn); margin-left:6px; }
+  main { padding:12px 16px 40px; display:grid; gap:18px; }
+  section h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 6px; }
+  section h2 small { text-transform:none; letter-spacing:0; margin-left:8px; }
+  .wrap { overflow-x:auto; }
+  .wrap.tall { max-height:78vh; overflow-y:auto; }   /* длинные таблицы книг прокручиваются в своём блоке, шапка на месте */
+  table { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  th, td { padding:4px 8px; text-align:right; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:500; cursor:pointer; user-select:none; position:sticky; top:0; background:var(--bg); }
+  th:first-child, td:first-child { text-align:left; }
+  td.sym { font-weight:600; }
+  .up { color:var(--up); } .dn { color:var(--dn); } .mut { color:var(--muted); }
+  .z { padding:1px 6px; border-radius:4px; font-size:11.5px; }
+  .z-top { background:rgba(255,179,71,.18); color:var(--top); } .z-bottom { background:rgba(90,169,255,.18); color:var(--bot); }
+  .z-break_up { background:rgba(61,220,151,.18); color:var(--up); } .z-break_down { background:rgba(255,107,107,.18); color:var(--dn); }
+  .z-middle { color:var(--muted); }
+  .bar { display:inline-block; width:90px; height:8px; background:var(--line); border-radius:4px; position:relative; vertical-align:middle; margin-left:6px; }
+  .bar i { position:absolute; top:-2px; width:3px; height:12px; background:var(--fg); border-radius:1px; }
+  .bar::before, .bar::after { content:""; position:absolute; top:0; bottom:0; width:15%; }
+  .bar::before { left:0; background:rgba(90,169,255,.35); border-radius:4px 0 0 4px; }
+  .bar::after { right:0; background:rgba(255,179,71,.35); border-radius:0 4px 4px 0; }
+  .kind { font-size:11.5px; color:var(--accent); }
+  ul.alerts { list-style:none; margin:0; padding:0; }
+  ul.alerts li { padding:4px 0; border-bottom:1px solid var(--line); }
+  ul.alerts time { color:var(--muted); margin-right:8px; font-variant-numeric:tabular-nums; }
+  ul.alerts b { margin-right:6px; }
+  .empty { color:var(--muted); padding:8px 0; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  @media (max-width:900px) { .grid2 { grid-template-columns:1fr; } }
+  .setups { display:grid; grid-template-columns:repeat(auto-fill, minmax(340px, 1fr)); gap:10px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
+  .card .head { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .card .head b { font-size:14px; }
+  .card .name { color:var(--accent); font-weight:600; }
+  .card .meta { color:var(--muted); font-size:12px; margin:2px 0 6px; font-variant-numeric:tabular-nums; }
+  .card ul { margin:0; padding-left:16px; }
+  .card li { margin:1px 0; }
+  .card li:first-child { font-weight:600; }
+  .b1 { color:var(--up); } .b-1 { color:var(--dn); } .b0 { color:var(--muted); }
+  td.ttl { text-align:left; white-space:normal; min-width:320px; max-width:640px; }
+  td.ttl a { color:var(--fg); text-decoration:none; } td.ttl a:hover { text-decoration:underline; }
+  td.ttl .sum { color:var(--muted); font-size:12px; display:block; margin-top:2px; }
+  .tag { font-size:11px; padding:0 5px; border-radius:4px; background:var(--line); color:var(--muted); margin-right:3px; }
+  .tag.ev { background:rgba(140,152,255,.18); color:var(--accent); }
+  label.chk { color:var(--muted); font-size:12px; margin-left:12px; cursor:pointer; }
+  td.sym, b.sym, .card .head b { cursor:pointer; }
+  td.sym:hover, b.sym:hover, .card .head b:hover { color:var(--accent); text-decoration:underline; }
+  /* окно графика */
+  #modal { position:fixed; inset:0; background:rgba(0,0,0,.72); z-index:20; display:flex; align-items:center; justify-content:center; padding:16px; }
+  #modal[hidden] { display:none; }
+  .mbox { background:var(--bg); border:1px solid var(--line); border-radius:10px; width:min(1400px, 100%); height:min(860px, 100%); display:flex; flex-direction:column; overflow:hidden; }
+  .mhead { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; padding:8px 14px; border-bottom:1px solid var(--line); }
+  .mhead b { font-size:16px; } .mhead .st { color:var(--muted); font-variant-numeric:tabular-nums; }
+  .mhead button, .mhead a.btn { background:var(--panel); border:1px solid var(--line); color:var(--fg); padding:3px 9px; border-radius:6px; cursor:pointer; font-size:12px; text-decoration:none; }
+  .mhead button.on { background:var(--accent); color:#0f1419; border-color:var(--accent); }
+  .mhead .x { margin-left:auto; font-size:18px; line-height:1; padding:2px 10px; }
+  .mbody { display:grid; grid-template-columns:minmax(0, 1fr) 320px; flex:1; min-height:0; }
+  #chart, #tv { width:100%; height:100%; min-height:300px; }
+  .mside { border-left:1px solid var(--line); padding:10px 12px; overflow:auto; font-size:12.5px; }
+  .mside h3 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:10px 0 4px; }
+  .mside h3:first-child { margin-top:0; }
+  .mside ul { margin:0; padding-left:16px; } .mside li { margin:2px 0; }
+  .mside .ev { color:var(--muted); }
+  @media (max-width:900px) { .mbody { grid-template-columns:1fr; grid-template-rows:1fr auto; } .mside { border-left:0; border-top:1px solid var(--line); max-height:35%; } }
+  /* разбор сделок: тренажёр */
+  .rvwrap { display:grid; grid-template-columns:minmax(0, 1fr) 330px; gap:14px; align-items:start; }
+  @media (max-width:1000px) { .rvwrap { grid-template-columns:1fr; } }
+  #rv-chart { width:100%; height:520px; background:#0f1419; border:1px solid var(--line); border-radius:8px; }
+  .rvhead { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; padding:4px 0 8px; }
+  .rvhead b { font-size:16px; } .rvhead .st { color:var(--muted); font-variant-numeric:tabular-nums; }
+  .rvhead button { background:var(--panel); border:1px solid var(--line); color:var(--fg); padding:3px 9px; border-radius:6px; cursor:pointer; font-size:12px; }
+  .rvhead button.on { background:var(--accent); color:#0f1419; border-color:var(--accent); }
+  .rv-ctx { font-size:12.5px; color:var(--muted); margin-top:8px; } .rv-ctx b { color:var(--fg); }
+  .rv-ctx ul { margin:4px 0 0; padding-left:16px; }
+  .rvform { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px 12px; font-size:13px; }
+  .rvform .row { display:flex; flex-wrap:wrap; gap:6px 12px; align-items:center; margin:6px 0; }
+  .rvform .row label { cursor:pointer; }
+  .rvform .l { width:44px; color:var(--muted); }
+  .rvform input[type=number], .rvform textarea { background:var(--bg); border:1px solid var(--line); color:var(--fg); padding:5px 7px; border-radius:6px; font:inherit; }
+  .rvform input[type=number] { width:150px; }
+  .rvform input.active { border-color:var(--accent); box-shadow:0 0 0 2px rgba(255,179,71,.25); }
+  .rvform textarea { width:100%; box-sizing:border-box; resize:vertical; margin-top:6px; }
+  .rvform .hint { color:var(--muted); font-size:11.5px; margin:4px 0; }
+  .rvform button { background:var(--accent); border:0; color:#0f1419; font-weight:600; padding:8px 14px; border-radius:8px; cursor:pointer; font:inherit; }
+  .rvform button.sec { background:var(--panel); border:1px solid var(--line); color:var(--fg); font-weight:500; }
+  #rv-last { font-size:12px; color:var(--muted); margin-top:8px; line-height:1.4; }
+  #rv-list td.note { max-width:320px; white-space:normal; }
+  .rv-del { color:var(--dn); cursor:pointer; }
+</style>
+<script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+<script src="https://s3.tradingview.com/tv.js"></script>
+</head>
+<body>
+<header>
+  <h1>polyagent · рынок</h1>
+  <span class="st" id="status">подключаюсь…</span>
+  <input id="q" placeholder="фильтр: zec, sol…" autocomplete="off">
+  <span class="dirsw" id="dir"></span>
+  <nav class="tabs" id="tabs"></nav>
+</header>
+<main>
+  <section data-tab="setups">
+    <h2>Сетапы <small id="setups-n"></small></h2>
+    <div class="setups" id="setups"></div>
+  </section>
+  <section data-tab="activity">
+    <h2>Активность <small id="act-n"></small></h2>
+    <div class="wrap"><table id="activity"><thead><tr>
+      <th data-k="symbol">монета</th><th data-k="age_min">когда</th><th data-k="kind">что</th><th data-k="score">балл</th>
+      <th data-k="price">цена</th><th data-k="r5">5м</th><th data-k="r15">15м</th><th data-k="r60">1ч</th><th data-k="pct24">24ч</th>
+      <th data-k="z5">z</th><th data-k="o5">OI 5м</th><th data-k="o15">OI 15м</th><th data-k="o60">OI 1ч</th>
+      <th data-k="oi_usd">OI $</th><th data-k="turnover">оборот</th><th data-k="funding">фандинг</th>
+    </tr></thead><tbody></tbody></table></div>
+  </section>
+  <div class="grid2" data-tab="moves">
+    <section>
+      <h2>Ходы 15 мин</h2>
+      <div class="wrap"><table id="movers"><thead><tr><th>монета</th><th>цена</th><th>5м</th><th>15м</th><th>1ч</th><th>OI 15м</th><th>оборот</th></tr></thead><tbody></tbody></table></div>
+    </section>
+    <section>
+      <h2>Ходы OI 15 мин</h2>
+      <div class="wrap"><table id="oi"><thead><tr><th>монета</th><th>цена</th><th>15м</th><th>OI 15м</th><th>OI 1ч</th><th>OI $</th><th>оборот</th></tr></thead><tbody></tbody></table></div>
+    </section>
+  </div>
+  <section data-tab="ranges">
+    <h2>Боковики <small id="rng-n"></small></h2>
+    <div class="wrap"><table id="ranges"><thead><tr>
+      <th data-k="symbol">монета</th><th data-k="zone">зона</th><th data-k="pos">позиция</th><th data-k="price">цена</th>
+      <th data-k="lo">низ</th><th data-k="hi">верх</th><th data-k="width">ширина</th><th data-k="days">дней</th>
+      <th data-k="top">касаний ↑/↓</th><th data-k="drift">дрейф</th><th data-k="quality">качество</th><th data-k="r60">1ч</th>
+      <th data-k="funding">фандинг</th><th data-k="turnover">оборот</th>
+    </tr></thead><tbody></tbody></table></div>
+  </section>
+  <section id="paper" data-tab="paper">
+    <h2>Бумажный ренж-бот <small id="paper-sum"></small></h2>
+    <div class="grid2">
+      <div class="wrap tall"><table id="paper-open"><thead><tr><th>открыто</th><th>сторона</th><th>вход</th><th>цена</th><th>P&amp;L</th><th>позиция</th><th>стоп</th><th>цель</th><th>держим</th></tr></thead><tbody></tbody></table></div>
+      <div class="wrap tall"><table id="paper-closed"><thead><tr><th>закрыто</th><th>сторона</th><th>вход → выход</th><th>итог</th><th>причина</th><th>держали</th><th>когда</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+  <section id="psetup" data-tab="psetup">
+    <h2>Бумажный бот по сетапам <small id="psetup-sum"></small></h2>
+    <div id="psetup-by" style="font-size:12px;opacity:.85;margin:-4px 0 8px"></div>
+    <div class="grid2">
+      <div class="wrap tall"><table id="psetup-open"><thead><tr><th>открыто</th><th>сетап</th><th>сторона</th><th>вход</th><th>цена</th><th>P&amp;L</th><th>стоп</th><th>цель</th><th>осталось</th></tr></thead><tbody></tbody></table></div>
+      <div class="wrap tall"><table id="psetup-closed"><thead><tr><th>закрыто</th><th>сетап</th><th>сторона</th><th>вход → выход</th><th>итог</th><th>причина</th><th>держали</th><th>когда</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+  <section id="pscalp" data-tab="pscalp">
+    <h2>Скальп-бот <small id="pscalp-sum"></small></h2>
+    <div id="pscalp-by" style="font-size:12px;opacity:.85;margin:-4px 0 8px"></div>
+    <div class="grid2">
+      <div class="wrap tall"><table id="pscalp-open"><thead><tr><th>открыто</th><th>карточка</th><th>сторона</th><th>вход</th><th>цена</th><th>P&amp;L</th><th>стоп</th><th>цель</th><th>сумма</th><th>осталось</th></tr></thead><tbody></tbody></table></div>
+      <div class="wrap tall"><table id="pscalp-closed"><thead><tr><th>закрыто</th><th>карточка</th><th>сторона</th><th>вход → выход</th><th>итог</th><th>причина</th><th>держали</th><th>когда</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+  <section id="pmulti" data-tab="pmulti">
+    <h2>Мульти-бот <small id="pmulti-sum"></small></h2>
+    <div id="pmulti-by" style="font-size:12px;opacity:.85;margin:-4px 0 8px"></div>
+    <div id="plive2" hidden style="border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0 0 14px"></div>
+    <div id="plive3" hidden style="border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0 0 14px"></div>
+    <div class="grid2">
+      <div class="wrap tall"><table id="pmulti-open"><thead><tr><th>открыто</th><th>источник и сигнал</th><th>сторона</th><th>вход</th><th>цена</th><th>P&amp;L</th><th>стоп</th><th>цель</th><th>сумма</th><th>осталось</th></tr></thead><tbody></tbody></table></div>
+      <div class="wrap tall"><table id="pmulti-closed"><thead><tr><th>закрыто</th><th>источник и сигнал</th><th>сторона</th><th>вход → выход</th><th>итог</th><th>причина</th><th>держали</th><th>когда</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+  <section id="prscalp" data-tab="prscalp">
+    <h2>Ренж-скальп <small id="prscalp-sum"></small></h2>
+    <div id="prscalp-by" style="font-size:12px;opacity:.85;margin:-4px 0 8px"></div>
+    <div id="prscalp-edge" style="font-size:12px;margin:0 0 10px"></div>
+    <div class="grid2">
+      <div class="wrap tall"><table id="prscalp-open"><thead><tr><th>открыто</th><th>сигнал</th><th>сторона</th><th>вход</th><th>цена</th><th>P&amp;L</th><th>стоп</th><th>цель</th><th>сумма</th><th>осталось</th></tr></thead><tbody></tbody></table></div>
+      <div class="wrap tall"><table id="prscalp-closed"><thead><tr><th>закрыто</th><th>сигнал</th><th>сторона</th><th>вход → выход</th><th>итог</th><th>причина</th><th>держали</th><th>когда</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+  <section id="ppump" data-tab="ppump">
+    <h2>Разгон тихих монет <small id="ppump-sum"></small></h2>
+    <div id="ppump-by" style="font-size:12px;opacity:.85;margin:-4px 0 8px"></div>
+    <div id="plive" hidden style="border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0 0 14px"></div>
+    <div class="wrap" style="margin-bottom:14px"><table id="ppump-cand"><thead><tr><th>кандидаты в разгон</th><th>рост за сутки</th><th>оборот суток к норме</th><th>оборот часа к норме часа</th><th>норма в сутки</th><th>горячих часов</th><th>хай суток</th><th>форма сейчас</th><th>книга разгона</th><th>книга всплеска</th><th>замечена</th></tr></thead><tbody></tbody></table></div>
+    <div class="grid2">
+      <div class="wrap tall"><table id="ppump-open"><thead><tr><th>открыто</th><th>сигнал</th><th>сторона</th><th>вход</th><th>цена</th><th>P&amp;L</th><th>стоп</th><th>цель</th><th>сумма</th><th>осталось</th></tr></thead><tbody></tbody></table></div>
+      <div class="wrap tall"><table id="ppump-closed"><thead><tr><th>закрыто</th><th>сигнал</th><th>сторона</th><th>вход → выход</th><th>итог</th><th>причина</th><th>держали</th><th>когда</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div id="pspike" hidden>
+      <h2 style="margin-top:22px">Всплеск часа <small id="pspike-sum"></small></h2>
+      <div id="pspike-by" style="font-size:12px;opacity:.85;margin:-4px 0 8px"></div>
+      <div class="grid2">
+        <div class="wrap tall"><table id="pspike-open"><thead><tr><th>открыто</th><th>сторона</th><th>вход</th><th>цена</th><th>P&amp;L</th><th>стоп</th><th>цель</th><th>осталось</th><th>книга разгона на этой монете</th></tr></thead><tbody></tbody></table></div>
+        <div class="wrap tall"><table id="pspike-closed"><thead><tr><th>закрыто</th><th>вход → выход</th><th>итог</th><th>причина</th><th>держали</th><th>когда</th><th>книга разгона на этой монете</th></tr></thead><tbody></tbody></table></div>
+      </div>
+    </div>
+    <div id="pliqp" hidden>
+      <h2 style="margin-top:22px">Разгон с ликвидациями лонгов <small id="pliqp-sum"></small></h2>
+      <div id="pliqp-by" style="font-size:12px;opacity:.85;margin:-4px 0 8px"></div>
+      <div class="grid2">
+        <div class="wrap tall"><table id="pliqp-open"><thead><tr><th>открыто</th><th>сторона</th><th>вход</th><th>цена</th><th>P&amp;L</th><th>стоп</th><th>осталось</th></tr></thead><tbody></tbody></table></div>
+        <div class="wrap tall"><table id="pliqp-closed"><thead><tr><th>закрыто</th><th>вход → выход</th><th>итог</th><th>причина</th><th>держали</th><th>когда</th></tr></thead><tbody></tbody></table></div>
+      </div>
+      <div class="wrap tall" style="margin-top:14px"><table id="pliqp-events"><thead><tr><th>журнал разгонов</th><th>когда</th><th>биржа</th><th>рост за час</th><th>ликвидации лонгов</th><th>ликвидации шортов</th><th>помечен</th><th>книга</th><th>шорт через 1 ч</th><th>через 4 ч</th><th>через 24 ч</th><th>худший ход за час</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+  <section data-tab="alerts">
+    <h2>Алерты</h2>
+    <ul class="alerts" id="alerts"></ul>
+  </section>
+  <div id="modal" hidden>
+    <div class="mbox">
+      <div class="mhead">
+        <b id="m-sym">—</b><span class="st" id="m-st"></span>
+        <span>
+          <button data-int="1">1м</button><button data-int="5">5м</button><button data-int="15">15м</button><button data-int="60" class="on">1ч</button><button data-int="240">4ч</button><button data-int="D">1д</button>
+        </span>
+        <button id="m-mark" title="режим разметки: кликни по графику, где интересная ситуация">✏️ Метка</button>
+        <button id="m-watch" title="подписать монету на стакан и ленту на 12 часов" hidden>👁 Следить в стакане</button>
+        <button id="m-tv">TradingView</button>
+        <a class="btn" id="m-tvlink" target="_blank" rel="noopener">открыть в TradingView ↗</a>
+        <a class="btn" id="m-bybit" target="_blank" rel="noopener">Bybit ↗</a>
+        <button class="x" id="m-close" title="Esc">×</button>
+      </div>
+      <div class="mbody">
+        <div id="chart"></div>
+        <div id="tv" hidden></div>
+        <div class="mside" id="m-side"></div>
+      </div>
+    </div>
+  </div>
+  <section data-tab="flow">
+    <h2>Лента и стакан <small id="flow-sum"></small></h2>
+    <h3 style="margin:4px 0 6px;font-size:12px;color:var(--top)">Перетягивают сейчас</h3>
+    <div class="wrap"><table id="flow-camps"><thead><tr><th>монета</th><th>куда</th><th>влито по рынку</th><th>темп 30 с / пик</th><th>цена с начала</th><th>длится</th><th>волна</th><th>статус</th></tr></thead><tbody></tbody></table></div>
+    <h3 style="margin:12px 0 6px;font-size:12px;color:var(--muted)">Сигналы: перетягивание, стены у цены, спуф, серии крупных сделок, выносы — пороги у каждой монеты свои (сильные идут в Telegram)</h3>
+    <ul class="sig" id="flow-signals"></ul>
+    <div class="grid2" style="margin-top:12px">
+      <div class="wrap"><h3 style="margin:4px 0 6px;font-size:12px;color:var(--muted)">Выносы по рынку</h3><table id="flow-bursts"><thead><tr><th>когда</th><th>монета</th><th>сторона</th><th>за 10 с</th><th>к обычному</th><th>цена</th></tr></thead><tbody></tbody></table></div>
+      <div class="wrap"><h3 style="margin:4px 0 6px;font-size:12px;color:var(--muted)">Крупные сделки по рынку</h3><table id="flow-big"><thead><tr><th>когда</th><th>монета</th><th>сторона</th><th>$</th><th>цена</th></tr></thead><tbody></tbody></table></div>
+      <div class="wrap"><h3 style="margin:4px 0 6px;font-size:12px;color:var(--muted)">Стены в стакане</h3><table id="flow-walls"><thead><tr><th>монета</th><th>сторона</th><th>цена</th><th>$</th><th>жила</th><th>исход</th><th>сделки при ней</th></tr></thead><tbody></tbody></table></div>
+      <div class="wrap"><h3 style="margin:4px 0 6px;font-size:12px;color:var(--muted)">Дельта по рынку за час</h3><table id="flow-delta"><thead><tr><th>монета</th><th>покупки</th><th>продажи</th><th>дельта</th><th>сделок</th><th>крупных</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+  <section data-tab="news">
+    <h2>Новости <small id="news-n"></small><label class="chk"><input type="checkbox" id="news-imp"> только с баллом ≥ 3</label></h2>
+    <div class="wrap"><table id="news"><thead><tr><th>время</th><th>источник</th><th>новость</th><th>балл</th><th>события</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  <section data-tab="review">
+    <h2>Разбор сделок <small id="rv-sum"></small> <small>закрытые сделки бота по сетапам, новые первыми</small></h2>
+    <div class="rvwrap">
+      <div>
+        <div class="rvhead">
+          <b id="rv-sym">—</b><span class="st" id="rv-st"></span>
+          <span id="rv-int"><button data-rint="1">1м</button><button data-rint="5">5м</button><button data-rint="15" class="on">15м</button><button data-rint="60">1ч</button><button data-rint="240">4ч</button><button data-rint="D">1д</button></span>
+          <button id="rv-fit" title="вернуть свечи на экран, если уехал масштаб">Вид</button><button id="rv-later" title="показать следующую, к этой вернёмся после «Очистить»">Отложить</button>
+        </div>
+        <div id="rv-chart"></div>
+        <div class="rv-ctx" id="rv-ctx"></div>
+      </div>
+      <form class="rvform" id="rv-form" autocomplete="off">
+        <div class="row"><label><input type="radio" name="rv-dec" value="skip" checked> Пропустить</label><label><input type="radio" name="rv-dec" value="long"> Лонг</label><label><input type="radio" name="rv-dec" value="short"> Шорт</label></div>
+        <div class="row"><label><input type="radio" name="rv-ord" value="market" checked> По рынку</label><label><input type="radio" name="rv-ord" value="limit"> Лимитка</label><input type="number" step="any" id="rv-limit" placeholder="цена лимитки"></div>
+        <div class="row"><span class="l">Стоп</span><input type="number" step="any" id="rv-stop" class="active" placeholder="клик по графику"></div>
+        <div class="row"><span class="l">Тейк</span><input type="number" step="any" id="rv-take" placeholder="клик по графику"></div>
+        <div class="hint">Клик по графику записывает цену в подсвеченное поле. Будущего на графике нет: последняя свеча собрана из минуток до секунды входа.</div>
+        <textarea id="rv-note" rows="4" placeholder="почему так: что видно на графике, что смущает"></textarea>
+        <div class="row"><button type="submit" id="rv-done">Готово → следующая</button><button type="button" class="sec" id="rv-reset">Очистить</button></div>
+        <div id="rv-last"></div>
+      </form>
+    </div>
+    <div class="wrap" style="margin-top:14px"><table id="rv-list"><thead><tr><th>записано</th><th>монета</th><th>бот</th><th>момент</th><th>решение</th><th>вход</th><th>стоп</th><th>тейк</th><th>бот сделал</th><th>заметка</th><th></th></tr></thead><tbody></tbody></table></div>
+  </section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const sort = { activity: ["score", -1], ranges: ["quality", -1] };
+let state = null;
+// ---------- вся история закрытых сделок книги (11.11: в сводке приходят только последние 20–40) ----------
+// /api/trades?book=paper|setups|scalp; перезапрос — только когда число закрытых сделок изменилось
+const TR = {};
+function tradesFor(book, b) {
+  const n = (b.stats && b.stats.n) || 0;
+  const c = TR[book] || (TR[book] = {n: -1, rows: [], busy: false, failed: 0});
+  if (c.n !== n && !c.busy && Date.now() - c.failed > 30000) {
+    const want = n;   // число из сводки на момент запроса: иначе сделка, закрытая во время запроса, зациклила бы перезапросы
+    c.busy = true;
+    fetch(`/api/trades?book=${book}`, {cache: "no-store"})
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(rows => { c.rows = rows; c.n = want; c.busy = false; render(); })
+      .catch(() => { c.failed = Date.now(); c.busy = false; });
+  }
+  return c.n === n ? c.rows : (b.closed || []);   // пока история грузится — последние сделки из сводки
+}
+const pct = (x, d = 1) => x == null ? '<span class="mut">—</span>' : `<span class="${x > 0 ? 'up' : x < 0 ? 'dn' : ''}">${(x * 100).toFixed(d)}%</span>`;
+const num = x => x == null ? "—" : x >= 1000 ? x.toLocaleString("en", {maximumFractionDigits: 0}) : x >= 100 ? x.toFixed(2) : x >= 1 ? x.toPrecision(4) : x.toPrecision(4);
+const usd = x => x == null ? "—" : x >= 1e9 ? (x / 1e9).toFixed(1) + "B" : (x / 1e6).toFixed(0) + "M";
+const ago = m => m < 1 ? "сейчас" : m < 60 ? Math.round(m) + " мин" : (m / 60).toFixed(1) + " ч";
+const zoneName = { top: "верх", bottom: "низ", break_up: "пробой ↑", break_down: "пробой ↓", middle: "середина" };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// сколько подтверждений входа сошлось (journal.py): «+2 −1», в подсказке — какие именно
+const conf = r => !r.conf ? "" : ` <span class="kind" title="за: ${esc(r.conf.for.join(", ") || "—")} · против: ${esc(r.conf.against.join(", ") || "—")}">+${r.conf.for.length}${r.conf.against.length ? " −" + r.conf.against.length : ""}</span>`;
+const confLine = (b, money) => {
+  const c = b.by_conf || {}, part = (k, lab) => c[k] ? `${lab} — ${c[k].n} сд., ${money(c[k].pnl)}` : "";
+  const xs = [part("0", "0"), part("1", "1"), part("2+", "2 и больше"), part("against", "только довод против")].filter(Boolean);
+  return xs.length ? ` · <span title="подтверждения входа: карточка в ту же сторону, позиционирование, снятый уровень ликвидаций, снятые равные хаи/лои, вынос по ленте">по числу подтверждений: ${xs.join(" · ")}</span>` : "";
+};
+// книга разгона (12.11): форма разгона на входе и итоги двух правил на одних сделках — «все входы» и «только резкие»
+const SHAPE = { sharp: ["резкий", "всплеск на кульминации: хай суток свежий, горячих часов немного"], stale: ["поздний", "хай суток был давно — вход после пика"],
+  creep: ["ползучий", "много часов с высоким оборотом — постепенный набор"] };
+const shapeTag = r => !SHAPE[r.shape] ? "" : ` <span class="kind" title="${SHAPE[r.shape][1]}">${SHAPE[r.shape][0]}</span>`
+  + (r.wild ? ` <span class="kind" title="поздний или ползучий разгон при высоком ATR часа на входе: на истории такие входы в минусе">бурный</span>` : "");
+const shapeLine = (b, money) => {
+  const s = b.by_shape;
+  if (!s || !(s.all.n + s.all.open)) return "";
+  const part = (k, lab) => !(s[k].n + s[k].open) ? "" : `${lab}: закрыто ${s[k].n}${s[k].n ? " (в плюсе " + s[k].wins + ")" : ""}, ${money(s[k].pnl)}, открыто ${s[k].open}, ${money(s[k].open_pnl)}, вместе ${money(s[k].pnl + s[k].open_pnl)}`;
+  const atr = (((b.detector || {}).params || {}).calm_atr || 0.035) * 100;
+  const rows = [part("all", "<b>все входы</b> (правило без отбора)"), part("sharp", "<b>только резкие</b> (отбор по форме)"),
+    s.calm ? part("calm", `<b>резкие и спокойные</b> (поздние и ползучие — только при ATR часа на входе до ${atr.toFixed(1)}%)`) : "",
+    part("stale", "поздние"), part("creep", "ползучие"), s.wild ? part("wild", "из них бурные (третья теория их не берёт)") : "",
+    part("unknown", "без разметки формы")].filter(Boolean);
+  return `<div style="margin-top:4px" title="одни и те же сделки: второй и третий итоги — части первого; открытые — по текущей цене, без комиссии за выход">три теории на практике — ${rows.join(" · ")}</div>`;
+};
+// книга разгона (12.11): чей стакан сейчас пишется подробно — сделки книги и кандидаты (монеты близко к условию разгона)
+const bookWatchLine = b => {
+  const w = b.book_watch;
+  if (!w) return "";
+  const names = k => w.filter(r => (r.why === "кандидат в разгон") === k).map(r => esc(r.symbol.replace(/USDT$/, ""))).join(", ");
+  const tr = names(false), cand = names(true);
+  return `<div style="margin-top:4px" title="подробную историю стакана биржа не отдаёт, поэтому он пишется заранее: срез и лестница уровней раз в 10 секунд, от кандидата до конца сделки">стакан пишется: `
+    + (tr ? `сделки — ${tr}` : "сделок нет") + ` · кандидаты в разгон — ${cand || "нет"}</div>`;
+};
+const exName = e => ({ binance_spot: 'Binance', binance_fut: 'Binance Fut', bybit: 'Bybit' }[e] || e);   // метка биржи у строк ленты
+
+function filt(rows) {
+  const q = $("#q").value.trim().toLowerCase();
+  return q ? rows.filter(r => r.symbol.toLowerCase().includes(q)) : rows;
+}
+function sorted(rows, key) {
+  const [k, dir] = sort[key];
+  return [...rows].sort((a, b) => {
+    const x = a[k], y = b[k];
+    if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
+    return (x < y ? -1 : x > y ? 1 : 0) * dir;
+  });
+}
+function modelLine(x) {
+  const m = x.model;
+  if (!m) return "";
+  const against = x.bias && m.dir !== x.bias;
+  return `<div class="meta">модель: <span class="${m.dir > 0 ? 'up' : 'dn'}">${m.dir > 0 ? "↑" : "↓"} ${(Math.max(m.p_up, 1 - m.p_up) * 100).toFixed(0)}%</span> · ожид. ${pct(m.exp24, 1)} сверх рынка за сутки${against ? ' · <span class="dn">против карточки</span>' : ''}</div>`;
+}
+let setupStats = {};
+async function loadSetupStats() {
+  try { setupStats = await (await fetch("/api/setup_stats", {cache: "no-store"})).json(); render(); } catch (e) {}
+}
+function histLine(name) {
+  const s = setupStats[name];
+  if (!s || !s.n_dir) return "";
+  const t = s.t_ex24 || 0, ex = (s.ex24 || 0) * 100;
+  const cls = Math.abs(t) >= 2 ? (ex > 0 ? "up" : "dn") : "mut";
+  const m = setupStats._meta || {};
+  return `<div class="meta">на истории (${m.symbols || "?"} монет, ${m.days || "?"} дн, n=${s.n_dir}): через сутки <span class="${cls}">${ex > 0 ? "+" : ""}${ex.toFixed(2)}% сверх рынка</span>, попад. ${Math.round((s.hit24 || 0) * 100)}%, t ${t.toFixed(1)}${Math.abs(t) < 1 ? " — шум" : Math.abs(t) >= 2 ? " — не случайно" : ""}</div>`;
+}
+// ---------- вкладки: одна секция на экране, выбор запоминается, цифры 1–9 переключают первые девять ----------
+const TABS = [["setups", "Сетапы"], ["activity", "Активность"], ["moves", "Ходы"], ["ranges", "Боковики"], ["flow", "Лента"],
+              ["paper", "Ренж-бот"], ["psetup", "Бумага по сетапам"], ["pscalp", "Скальп"], ["prscalp", "Ренж-скальп"], ["ppump", "Разгон"], ["pmulti", "Мульти-бот"], ["alerts", "Алерты"], ["news", "Новости"], ["review", "Разбор"]];
+let tab = "setups";
+try { tab = localStorage.getItem("tab") || tab; } catch (e) {}
+$("#tabs").innerHTML = TABS.map(([k, l], i) => `<button data-tab="${k}" title="клавиша ${i + 1}">${l}<i></i></button>`).join("");
+function showTab(name) {
+  if (!TABS.some(([k]) => k === name)) name = "setups";
+  tab = name;
+  try { localStorage.setItem("tab", name); } catch (e) {}
+  document.querySelectorAll("main [data-tab]").forEach(el => { el.hidden = el.dataset.tab !== name; });
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
+  if (name === "review") setTimeout(rvEnter, 0);   // отложенно: при загрузке страницы showTab зовётся раньше объявления R и функций разбора
+  window.scrollTo(0, 0);
+}
+function badge(name, n) { const b = document.querySelector(`#tabs button[data-tab="${name}"] i`); if (b) b.textContent = n === "" || n == null ? "" : n; }
+function tabAvail(name, ok) {   // раздел без данных (бумага выключена) — кнопки нет
+  const b = document.querySelector(`#tabs button[data-tab="${name}"]`);
+  if (b) b.hidden = !ok;
+  if (!ok && tab === name) showTab("setups");
+}
+$("#tabs").addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b) showTab(b.dataset.tab); });
+document.addEventListener("keydown", e => {
+  if (["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName) || !$("#modal").hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+  const i = +e.key - 1;
+  if (i >= 0 && i < TABS.length && !document.querySelector(`#tabs button[data-tab="${TABS[i][0]}"]`).hidden) showTab(TABS[i][0]);
+});
+showTab(tab);
+
+let news = null;
+function renderNews() {
+  if (!news) return;
+  const q = $("#q").value.trim().toLowerCase();
+  const rows = news.items.filter(n => !q || (n.title + " " + n.source + " " + (n.topics || "")).toLowerCase().includes(q));
+  $("#news-n").textContent = news.note ? news.note : `${rows.length} последних · время публикации по вашим часам`;
+  badge("news", rows.length);
+  const today = new Date().toDateString();
+  $("#news tbody").innerHTML = rows.length ? rows.map(n => {
+    const d = new Date((n.published || n.first_seen) * 1000);
+    const when = (d.toDateString() === today ? "" : d.toLocaleDateString("ru", {day: "2-digit", month: "2-digit"}) + " ") + d.toLocaleTimeString("ru", {hour: "2-digit", minute: "2-digit"});
+    const a = n.analysis;
+    const sum = a ? `<span class="sum">${"★".repeat(a.importance)} ${esc(a.summary_ru)}${a.market_hints && a.market_hints.length ? " · рынки: " + esc(a.market_hints.slice(0, 2).join("; ")) : ""}</span>` : "";
+    const tags = (n.topics || "").split(",").filter(t => t && t !== "noise" && !t.startsWith("event:")).slice(0, 4).map(t => `<span class="tag">${esc(t)}</span>`).join("");
+    const ev = n.events ? n.events.split("; ").map(e => `<span class="tag ev">${esc(e)}</span>`).join("") : "";
+    return `<tr><td>${when}</td><td class="mut">${esc(n.source)}</td><td class="ttl"><a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.title)}</a>${sum}</td><td>${n.score}${tags ? "<br>" + tags : ""}</td><td>${ev}</td></tr>`;
+  }).join("") : `<tr><td colspan="5" class="empty">новостей нет</td></tr>`;
+}
+async function loadNews() {
+  try {
+    const r = await fetch("/api/news?limit=150&min_score=" + ($("#news-imp").checked ? 3 : 0), {cache: "no-store"});
+    news = await r.json();
+    renderNews();
+  } catch (e) { $("#news-n").textContent = "новости недоступны: " + e; }
+}
+// Ручной переключатель сторон (15.11): выключает новые лонги или новые шорты во всех бумажных книгах сразу. Открытые позиции
+// не трогает; невзятые сигналы пишутся в журнал пропусков с причиной manual — потом можно посчитать, что было бы.
+// реальный счёт книг разгона и всплеска (24.11): пробный или боевой режим, кнопка «Торговля», позиции и сделки по данным биржи
+const LIVE_VENUE = { binance: "Binance", bybit: "Bybit" }, LIVE_BOOK = { pump: "разгон", spike: "всплеск часа", scalp: "скальп", rscalp: "ренж-скальп" };
+const LIVE_REASON = { tp: "цель", stop: "стоп", time: "срок", exchange: "закрыта не ботом", nostop: "стоп на бирже не встал", tp_bot: "цель ботом", stop_bot: "стоп ботом" };
+// три блока: «Разгон» (s.live, вкладка разгона), скальп мульти-бота (s.live_scalp) и ренж-скальп мульти-бота (s.live_rscalp, 07.12) —
+// оба на вкладке «Мульти-бот»; у каждого свои таблицы и кнопки
+// блоки, которые повторяют сделки одного источника мульти-бота: книга блока (она же источник) → ключ кнопок сторон, имена, настройки
+const LIVE_FOLLOW = { scalp: { key: "live_scalp", name: "скальп", gen: "скальпа", env: "LIVE_SCALP" },
+                      rscalp: { key: "live_rscalp", name: "ренж-скальп", gen: "ренж-скальпа", env: "LIVE_RSCALP" } };
+const LIVE_KEY_SRC = { live_scalp: "scalp", live_rscalp: "rscalp" };
+let LIVE_STATE = null;      // последнее состояние: по нему вопрос кнопки источника знает, есть ли у источника блок реального счёта
+function renderLiveAccount(s) {
+  LIVE_STATE = s;
+  renderLiveBlock(s.live, $("#plive"), "pump");
+  renderLiveBlock(s.live_scalp, $("#plive2"), "scalp", s);
+  renderLiveBlock(s.live_rscalp, $("#plive3"), "rscalp", s);
+}
+// Стороны по источникам мульти-бота (07.12): у каждого источника (ренж, сетапы, скальп, ренж-скальп) свои кнопки «лонги» и
+// «шорты», и отдельная пара у каждого блока реального счёта (ключи live_scalp и live_rscalp). Общие кнопки в шапке выключают сторону во всех книгах
+// сразу; эти — только у одного источника. Состояние приходит в s.multi_sides; у старого процесса его нет — кнопок не будет.
+const MS_NAME = { range: "ренж", setups: "сетап", scalp: "скальп", rscalp: "ренж-скальп", live_scalp: "реальный счёт скальпа", live_rscalp: "реальный счёт ренж-скальпа" };
+const MS_SIDE = [["long", "лонги"], ["short", "шорты"]];
+function sidesButtons(ms, key) {
+  const d = ms && ms[key];
+  if (!d) return "";
+  const live = key in LIVE_KEY_SRC, gen = live ? LIVE_FOLLOW[LIVE_KEY_SRC[key]].gen : "";
+  const since = d.since ? " с " + new Date(d.since * 1000).toLocaleString("ru", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}) : "";
+  return ` <span class="dirsw">` + MS_SIDE.map(([q, lab]) => `<button data-msrc="${key}" data-mside="${q}" data-on="${d[q] ? 1 : 0}" class="${d[q] ? "" : "off"}" title="${d[q]
+    ? (live ? `новые ${lab} ${gen} открываются на реальном счёте; нажмите, чтобы не пускать их на биржу (бумажный мульти-бот продолжит их брать)`
+            : `новые ${lab} источника «${MS_NAME[key]}» мульти-бот берёт; нажмите, чтобы выключить`)
+    : (live ? `новые ${lab} ${gen} на реальный счёт не идут${since}; нажмите, чтобы включить`
+            : `новые ${lab} источника «${MS_NAME[key]}» мульти-бот не берёт${since}, сигналы пишутся в журнал пропусков; нажмите, чтобы включить`)}">${lab}: ${d[q] ? "вкл" : "ВЫКЛ"}</button>`).join("") + `</span>`;
+}
+// какие стороны дойдут до блока реального счёта (book — scalp или rscalp) и чем выключена каждая из остальных
+function liveFollowSides(s, book) {
+  const ms = (s && s.multi_sides) || {}, dir = (s && s.direction) || null, on = [], why = [], F = LIVE_FOLLOW[book];
+  for (const [q, lab] of MS_SIDE) {
+    const by = dir && dir[q] === false ? "общей кнопкой в шапке" : ms[book] && ms[book][q] === false ? `у источника «${F.name}» мульти-бота`
+      : ms[F.key] && ms[F.key][q] === false ? "кнопкой этого блока" : "";
+    if (by) why.push(`${lab} выключены ${by}`); else on.push(lab);
+  }
+  return { text: on.length === 2 ? "лонги и шорты" : on.length ? `только ${on[0]}` : "ни одна сторона", why };
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button[data-msrc]");
+  if (!b) return;
+  const k = b.dataset.msrc, q = b.dataset.mside, on = b.dataset.on === "1", lab = q === "long" ? "лонги" : "шорты", live = k in LIVE_KEY_SRC;
+  const F = LIVE_FOLLOW[live ? LIVE_KEY_SRC[k] : k] || null;                 // блок реального счёта, который повторяет этот источник
+  const blk = F && !live && LIVE_STATE ? LIVE_STATE[F.key] : null;           // он запущен в этом процессе?
+  const where = blk && blk.mode === "live" ? "на бирже" : "на пробном счёте блока";
+  const real = F ? `\n\nРеальный счёт ${F.gen} повторяет сделки этого источника: ` : "";
+  const ask = on
+    ? (live ? `Выключить ${lab} на РЕАЛЬНОМ счёте ${F.gen}?\n\nОткрытые позиции останутся под стопом и целью. Новые ${lab} от источника «${F.name}» на биржу уходить не будут; бумажный мульти-бот продолжит их брать.`
+            : `Выключить ${lab} у источника «${MS_NAME[k]}» мульти-бота?\n\nОткрытые позиции останутся и будут сопровождаться. Новые ${lab} этого источника открываться не будут, сигналы уйдут в журнал пропусков.`
+              + (blk ? real + `${lab} перестанут открываться и ${where}.` : ""))
+    : (live ? `Включить ${lab} на РЕАЛЬНОМ счёте ${F.gen}?\n\nНовые ${lab} мульти-бота от источника «${F.name}» снова будут открываться на бирже (если блок в боевом режиме и торговля включена).`
+            : `Включить ${lab} у источника «${MS_NAME[k]}» мульти-бота обратно?` + (blk ? real + `${lab} снова будут открываться и ${where} (если торговля включена).` : ""));
+  if (!confirm(ask)) return;
+  try {
+    const r = await (await fetch("/api/sides", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ source: k, [q]: !on }) })).json();
+    if (!r.ok) alert(r.error || "не получилось");
+  } catch (err) { alert("нет связи со сканером: " + err); }
+  load();
+});
+function renderLiveBlock(L, el, book, s) {
+  const F = LIVE_FOLLOW[book] || null, scalp = !!F;      // scalp — блок повторяет источник мульти-бота (скальп или ренж-скальп)
+  if (!el) return;
+  el.hidden = !L;
+  if (!L) return;
+  const LS = scalp ? liveFollowSides(s, book) : null;
+  const sideBtn = scalp ? sidesButtons(s && s.multi_sides, F.key) : "";
+  const money = x => `<span class="${x > 0 ? 'up' : x < 0 ? 'dn' : ''}">${x >= 0 ? '+' : ''}${x.toFixed(2)}$</span>`;
+  const P = L.params, live = L.mode === "live", dry = L.mode === "dry";
+  const hm = ts => new Date(ts * 1000).toLocaleString("ru", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"});
+  const mode = live ? `<b class="dn">боевой режим</b>` : dry ? `<b>пробный режим</b> — заявки на биржу не отправляются, исполнение считается по цене тикера`
+    : `новые сделки выключены (${L.env || "LIVE_PUMP"}=0), открытые сопровождаются`;
+  const btn = !live ? "" : ` <span class="dirsw"><button data-live="${L.armed ? 1 : 0}" data-book="${book}" class="${L.armed ? "" : "off"}" title="${L.armed
+    ? "новые сделки открываются на реальном счёте; нажмите, чтобы остановить новые входы (открытые позиции останутся под стопом и целью)"
+    : "новые сделки на реальном счёте не открываются; нажмите, чтобы включить"}">Торговля: ${L.armed ? "вкл" : "ВЫКЛ"}</button></span>`;
+  const ven = Object.entries(L.venues || {}).map(([n, v]) => `${LIVE_VENUE[n] || n}: ` + (v.ok
+    ? `связь есть, баланс ${v.balance.toFixed(2)} USDT, свободно ${v.available.toFixed(2)}${v.hedge == null ? "" : v.hedge ? ", режим хеджа" : ", односторонний режим"}`
+    : `<span class="${v.ts ? "dn" : "mut"}">${v.ts ? esc(v.error || "проверка связи не прошла") : (v.keys ? "проверяю связь…" : "ключей в .env нет")}</span>`)).join(" · ");
+  const size = scalp ? (P.risk_usd > 0 ? `риск $${P.risk_usd} на сделку (сумма = риск / расстояние до стопа${P.max_notional ? ", не больше $" + P.max_notional : ""})`
+      : `<span class="dn">риск не задан (${F.env}_RISK) — входов не будет</span>`)
+    : P.notional > 0 ? `$${P.notional}` : live ? `<span class="dn">не задана (LIVE_PUMP_NOTIONAL) — входов не будет</span>` : `$${P.dry_notional} (как на бумаге)`;
+  const skip = (P.skip_shapes || []).map(x => ({ creep: "ползучие", stale: "поздние" }[x] || x)).join(", ") || "ничего";
+  const stat = (k, lab) => { const t = L.stats[k]; return !t.n ? "" : `${lab}: закрыто ${t.n}, итог ${money(t.pnl)}, на сделку ${money(t.avg)}, в плюсе ${t.wins}`
+    + (k === "live" ? `, комиссии ${t.fees.toFixed(2)}$, фандинг ${money(t.funding)}` : ""); };
+  const stats = [stat("live", "<b>реальные сделки</b>"), stat("dry", "пробные сделки")].filter(Boolean).join(" · ");
+  const open = L.open || [], closed = L.closed || [], ev = L.events || [];
+  const tag = r => r.mode === "live" ? "" : ` <span class="kind" title="пробная сделка: заявка на биржу не отправлялась">пробная</span>`;
+  const keep = (el.querySelector("details") || {}).open;
+  const levTxt = (P.leverage < 0 ? "наибольшее для монеты" : P.leverage || "как есть")
+    + (P.margin === "isolated" ? ", изолированная маржа (Binance)" : P.margin === "cross" ? ", кросс-маржа (Binance)" : "");
+  const arrow = r => !scalp ? "" : r.side > 0 ? ' <span class="up">↑</span>' : ' <span class="dn">↓</span>';
+  const what = r => scalp ? `${LIVE_BOOK[r.book] || esc(r.book)}${r.shape ? ": " + esc(r.shape) : ""}` : `${LIVE_BOOK[r.book] || esc(r.book)}${shapeTag({shape: r.shape || "sharp"})}`;
+  const rules = scalp
+    ? `повторяет сделки мульти-бота от источника «${F.name}» (${LS.text}, с его фильтрами)${LS.why.length ? ` — <b class="dn">${LS.why.join("; ")}</b>` : ""} · ${size} · плечо ${levTxt}
+      · стоп и цель — как у бумажной сделки, стоят на бирже · срок ${P.hold_h} ч · одновременно до ${P.max_positions || "∞"}`
+    : `повторяет шорты книг: ${(P.books || []).map(b => LIVE_BOOK[b] || b).join(", ")} · не берём разгоны: ${skip}
+      · сумма сделки ${size} · плечо ${levTxt}
+      · стоп +${(P.stop * 100).toFixed(0)}% и цель −${(P.tp * 100).toFixed(0)}% стоят на бирже · срок ${P.hold_h} ч · одновременно до ${P.max_positions || "∞"}`;
+  el.innerHTML = `<div style="font-size:13px"><b>Реальный счёт${scalp ? ` · ${F.name} мульти-бота` : ""}</b> · ${mode}${btn}${sideBtn}${L.queue ? ` · в очереди ${L.queue}` : ""}</div>
+    <div style="font-size:12px;opacity:.85;margin:4px 0">${ven}</div>
+    <div style="font-size:12px;opacity:.85;margin:4px 0">${rules}
+      · лимит убытка за 24 ч: ${P.day_loss ? P.day_loss + "$ (сейчас " + L.loss_24h.toFixed(2) + "$)" : "нет"}</div>
+    ${stats ? `<div style="font-size:12px;margin:4px 0">${stats}</div>` : ""}
+    <div class="grid2" style="margin-top:8px">
+      <div class="wrap"><table><thead><tr><th>открыто · ${open.length}</th><th>биржа</th><th>книга</th><th>вход</th><th>цена</th><th>P&amp;L</th><th>стоп</th><th>цель</th><th>сумма</th><th>осталось</th></tr></thead><tbody>
+        ${open.length ? open.map(o => `<tr><td class="sym">${esc(o.symbol)}${arrow(o)}${tag(o)}</td><td>${LIVE_VENUE[o.venue] || esc(o.venue)}</td><td>${what(o)}</td>
+          <td>${num(o.entry)}</td><td>${num(o.price)}</td><td>${money(o.pnl)} ${pct(o.ret, 2)}</td>
+          <td>${num(o.stop)}${o.stop_id ? "" : ' <span class="dn" title="стопа на бирже нет — бот закрывает позицию">!</span>'}</td>
+          <td>${num(o.tp)}${o.tp_id ? "" : ' <span class="kind" title="цель на бирже не встала — закроет бот по цене">бот</span>'}</td>
+          <td>$${o.notional.toFixed(2)}</td><td>${o.left_h.toFixed(1)} ч</td></tr>`).join("")
+          : `<tr><td colspan="10" class="empty">позиций нет</td></tr>`}</tbody></table></div>
+      <div class="wrap"><table><thead><tr><th>закрыто · ${L.stats.live.n + L.stats.dry.n}</th><th>биржа</th><th>книга</th><th>вход → выход</th><th>итог</th><th>причина</th><th>держали</th><th>когда</th></tr></thead><tbody>
+        ${closed.length ? closed.map(t => `<tr><td class="sym">${esc(t.symbol)}${arrow(t)}${tag(t)}</td><td>${LIVE_VENUE[t.venue] || esc(t.venue)}</td><td>${what(t)}</td>
+          <td>${num(t.entry)} → ${num(t.exit)}</td><td>${money(t.pnl)} ${pct(t.notional ? t.pnl / t.notional : null, 2)}${t.mode === "live" && !t.final ? ' <span class="mut" title="итог по счёту уточняется">…</span>' : ""}</td>
+          <td class="kind">${esc(LIVE_REASON[t.reason] || t.reason)}</td><td>${((t.exit_ts - t.entry_ts) / 3600).toFixed(1)} ч</td><td>${hm(t.exit_ts)}</td></tr>`).join("")
+          : `<tr><td colspan="8" class="empty">закрытых сделок пока нет</td></tr>`}</tbody></table></div>
+    </div>
+    ${ev.length ? `<details style="margin-top:8px;font-size:12px"${keep || (keep === undefined && ev.some(e => e.kind === "error" && Date.now() / 1000 - e.ts < 3600)) ? " open" : ""}><summary>журнал реального счёта · ${ev.length}</summary>
+      ${ev.map(e => `<div class="${e.kind === "error" ? "dn" : e.kind === "skip" ? "mut" : ""}">${hm(e.ts)} ${e.symbol ? "<b>" + esc(e.symbol) + "</b> — " : ""}${esc(e.text)}</div>`).join("")}</details>` : ""}`;
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("#plive button[data-live], #plive2 button[data-live], #plive3 button[data-live]");
+  if (!b) return;
+  const on = b.dataset.live === "1", F = LIVE_FOLLOW[b.dataset.book] || null, scalp = !!F;
+  if (!confirm(on ? "Остановить новые сделки на реальном счёте?\n\nОткрытые позиции останутся: стоп и цель стоят на бирже, выход по сроку сделает бот."
+                  : scalp ? `Включить торговлю ${F.gen.toUpperCase()} на РЕАЛЬНОМ счёте?\n\nКаждая новая сделка мульти-бота от источника «${F.name}» (лонг или шорт, кроме сторон, выключенных кнопками) будет открыта на бирже; сумма считается от заданного риска на сделку.`
+                  : "Включить торговлю на РЕАЛЬНОМ счёте?\n\nКаждый новый шорт книг разгона и всплеска (кроме исключённых форм) будет открыт на бирже на заданную сумму.")) return;
+  try {
+    const r = await (await fetch("/api/live", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ armed: !on, book: scalp ? b.dataset.book : "pump" }) })).json();
+    if (!r.ok) alert(r.error || "не получилось");
+  } catch (err) { alert("нет связи со сканером: " + err); }
+  load();
+});
+function renderDir(s) {
+  const d = s.direction, el = $("#dir");
+  if (!el) return;
+  if (!d) { el.innerHTML = ""; return; }
+  const since = d.since ? " с " + new Date(d.since * 1000).toLocaleString("ru", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}) : "";
+  const btn = (k, lab) => `<button data-dir="${k}" data-on="${d[k] ? 1 : 0}" class="${d[k] ? "" : "off"}" title="${d[k]
+    ? `новые ${lab} открываются во всех книгах; нажмите, чтобы выключить`
+    : `новые ${lab} не открываются${since}, сигналы пишутся в журнал пропусков; нажмите, чтобы включить`}">${lab}: ${d[k] ? "вкл" : "ВЫКЛ"}</button>`;
+  el.innerHTML = btn("long", "лонги") + btn("short", "шорты");
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("#dir button");
+  if (!b) return;
+  const k = b.dataset.dir, on = b.dataset.on === "1", lab = k === "long" ? "лонги" : "шорты";
+  if (!confirm(on ? `Выключить ${lab} во всех бумажных книгах?\n\nОткрытые позиции останутся и будут сопровождаться. Новые ${lab} открываться не будут, сигналы уйдут в журнал пропусков.`
+                  : `Включить ${lab} обратно?`)) return;
+  try {
+    const r = await (await fetch("/api/direction", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ [k]: !on }) })).json();
+    if (!r.ok) alert(r.error || "не получилось");
+  } catch (err) { alert("нет связи со сканером: " + err); }
+  load();
+});
+function render() {
+  if (!state) return;
+  const s = state;
+  const su = filt(s.setups || []);
+  $("#setups-n").textContent = su.length ? `${su.length} сейчас · бот находит, решаешь ты` : "";
+  badge("setups", su.length);
+  badge("alerts", (s.alerts || []).length);
+  badge("paper", s.paper ? s.paper.open.length : "");
+  badge("psetup", s.paper_setups ? s.paper_setups.open.length : "");
+  badge("pscalp", s.paper_scalp ? s.paper_scalp.open.length : "");
+  badge("prscalp", s.paper_rscalp ? s.paper_rscalp.open.length : "");
+  badge("pmulti", s.paper_multi ? s.paper_multi.open.length : "");
+  badge("ppump", s.paper_pump ? s.paper_pump.open.length + (s.paper_spike ? s.paper_spike.open.length : 0) + (s.paper_liqp ? s.paper_liqp.open.length : 0) : "");
+  badge("review", s.review_left || "");
+  $("#setups").innerHTML = su.length ? su.map(x => `<div class="card">
+    <div class="head"><b>${esc(x.symbol)}</b><span class="name">${esc(x.name)}</span><span class="b${x.bias}">${x.bias > 0 ? "↑ бычий" : x.bias < 0 ? "↓ медвежий" : "· нейтр."}</span><span>балл ${x.score}</span></div>
+    <div class="meta">с ${new Date(x.first_ts * 1000).toLocaleString("ru", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})} · тогда ${num(x.first_price)} → сейчас ${num(x.price)} (${pct(x.since)}) · оборот ${usd(x.turnover)}</div>
+    ${histLine(x.name)}
+    ${modelLine(x)}
+    <ul>${x.factors.map(f => `<li>${esc(f)}</li>`).join("")}</ul></div>`).join("")
+    : `<div class="empty">${s.range_cycle_ts ? "сейчас ни у одной ликвидной монеты факторы не сходятся на балл ≥ 4" : "считаю первый цикл (пару минут)…"}</div>`;
+  const cyc = s.range_cycle_ts ? "пересчитаны " + ago((s.ts - s.range_cycle_ts) / 60) + " назад" : `считаю ${s.range_progress[0]}/${s.range_progress[1]}`;
+  $("#status").textContent = `${s.min_turnover ? `${s.liquid} монет с оборотом ≥ $${(s.min_turnover / 1e6).toFixed(0)}M из ${s.symbols}` : `все ${s.symbols} монет`} · история ${s.history_min} мин · тиков ${s.ticks} · ошибок ${s.errors} · боковики: ${cyc}`
+    + (s.wicks ? ` · по касанию свечи с запуска: стопов ${s.wicks.stop || 0}, целей ${s.wicks.tp || 0}` : "")
+    + (Math.abs(s.clock_offset || 0) >= 2 ? ` · ⚠ часы компьютера ${s.clock_offset > 0 ? "отстают от биржи" : "спешат относительно биржи"} на ${Math.abs(s.clock_offset).toFixed(1)} с` : "");
+  $("#status").title = s.wicks ? `Стоп и цель срабатывают и тогда, когда минутная свеча биржи задела уровень между снимками цены. Круг по ${s.wicks.symbols || 0} монетам с открытыми позициями занял ${s.wicks.cycle_s || 0} с, ошибок запросов ${s.wicks.errors || 0}` : "";
+  renderDir(s);
+
+  const act = sorted(filt(s.activity), "activity");
+  $("#act-n").textContent = `${act.length} за последний час`;
+  badge("activity", act.length);
+  $("#activity tbody").innerHTML = act.length ? act.map(a => `<tr>
+    <td class="sym">${esc(a.symbol)}</td><td>${ago(a.age_min)}</td><td class="kind">${esc(a.kind)}</td><td>${a.score}</td>
+    <td>${num(a.price)}</td><td>${pct(a.r5)}</td><td>${pct(a.r15)}</td><td>${pct(a.r60)}</td><td>${pct(a.pct24)}</td>
+    <td>${a.z5 == null ? "—" : a.z5.toFixed(1)}</td><td>${pct(a.o5)}</td><td>${pct(a.o15)}</td><td>${pct(a.o60)}</td>
+    <td>${usd(a.oi_usd)}</td><td>${usd(a.turnover)}</td><td>${pct(a.funding, 3)}</td></tr>`).join("")
+    : `<tr><td colspan="16" class="empty">всплесков за час нет${s.history_min < 15 ? " (история ещё копится)" : ""}</td></tr>`;
+
+  $("#movers tbody").innerHTML = filt(s.movers).map(m => `<tr><td class="sym">${esc(m.symbol)}</td><td>${num(m.price)}</td>
+    <td>${pct(m.r5)}</td><td>${pct(m.r15)}</td><td>${pct(m.r60)}</td><td>${pct(m.o15)}</td><td>${usd(m.turnover)}</td></tr>`).join("");
+  $("#oi tbody").innerHTML = filt(s.oi_movers).map(m => `<tr><td class="sym">${esc(m.symbol)}</td><td>${num(m.price)}</td>
+    <td>${pct(m.r15)}</td><td>${pct(m.o15)}</td><td>${pct(m.o60)}</td><td>${usd(m.oi_usd)}</td><td>${usd(m.turnover)}</td></tr>`).join("");
+
+  const rng = sorted(filt(s.ranges), "ranges");
+  const inZone = s.ranges.filter(r => r.zone !== "middle").length;
+  $("#rng-n").textContent = `${s.ranges.length} найдено · ${inZone} у края или в пробое`;
+  badge("ranges", inZone);
+  $("#ranges tbody").innerHTML = rng.length ? rng.map(r => `<tr>
+    <td class="sym">${esc(r.symbol)}</td><td><span class="z z-${r.zone}">${zoneName[r.zone]}</span></td>
+    <td>${r.pos.toFixed(2)}<span class="bar"><i style="left:${Math.max(0, Math.min(100, r.pos * 100))}%"></i></span></td>
+    <td>${num(r.price)}</td><td>${num(r.lo)}</td><td>${num(r.hi)}</td><td>${(r.width * 100).toFixed(1)}%</td><td>${r.days.toFixed(1)}</td>
+    <td>${r.top}/${r.bot}</td><td>${r.drift > 0 ? "+" : ""}${r.drift.toFixed(2)}</td><td>${r.quality.toFixed(1)}</td>
+    <td>${pct(r.r60)}</td><td>${pct(r.funding, 3)}</td><td>${usd(r.turnover)}</td></tr>`).join("")
+    : `<tr><td colspan="14" class="empty">боковики ещё считаются</td></tr>`;
+
+  // итог книги: закрытые + открытые вместе, и то же в единицах риска (R) — «что если риск на сделку одинаковый»
+  const since = s.paper_since ? ` · учёт с ${new Date(s.paper_since * 1000).toLocaleString("ru", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})}` : "";
+  const rP = x => `${x >= 0 ? '+' : ''}${x.toFixed(1)}R`;   // без цвета: для строки «если бы риск был одинаковым»
+  const rr = x => x == null ? "" : ` <span class="mut" title="результат в рисках: 1R = расстояние до стопа">${x >= 0 ? '+' : ''}${x.toFixed(2)}R</span>`;
+  const bookTotals = (b, money) => {
+    const st = b.stats;
+    if (!st.n) return "";
+    // открытые считаем так, как если бы их закрыли сейчас по рынку: с комиссией и проскальзыванием на выход
+    const un = b.unrealized_net ?? b.unrealized, unR = b.unrealized_net_r ?? (b.unrealized_r || 0);
+    const all = st.total + un, allR = (st.total_r || 0) + unR;
+    return ` · итог закрытых ${money(st.total)} · <b title="закрытые сделки плюс открытые позиции, если закрыть их сейчас по рынку (с комиссией и проскальзыванием)">вместе с открытыми ${money(all)}</b> · винрейт ${(st.win_rate * 100).toFixed(0)}% · ПФ ${st.pf == null || !isFinite(st.pf) ? '∞' : st.pf.toFixed(2)}`
+      + ` · <span title="комиссии и фандинг закрытых сделок уже вычтены из итога">комиссии ${money(-(st.fees || 0))}, фандинг ${money(-(st.funding || 0))}</span>`
+      // 12.11: строка в R была зелёной/красной и читалась как второй итог («в долларах минус, а тут плюс»). Это не заработок, а пересчёт:
+      // размер позиции у сделок одинаковый, стоп — на разном расстоянии, и в долларах сделки с широким стопом весят больше. Поэтому серым и словами.
+      + (st.n_r ? ` · <span class="mut" title="Это не заработок, а другой способ счёта. Размер позиции у всех сделок одинаковый, а стоп стоит на разном расстоянии, поэтому в долларах сделка с широким стопом весит больше. В R каждая сделка меряется в своих рисках (1R = расстояние до стопа) — так, как если бы в каждой рисковали одной и той же суммой. Настоящий итог книги — в долларах, левее.">если бы риск в каждой сделке был одинаковым: закрытые ${rP(st.total_r)}${st.n_r < st.n ? ` (по ${st.n_r} из ${st.n} — у остальных стоп не записан)` : ""}, вместе ${rP(allR)} (при $10 риска на сделку было бы ${allR >= 0 ? '+' : ''}${(allR * 10).toFixed(0)}$)</span>` : "");
+  };
+  const p = s.paper;
+  if (p) {
+    const st = p.stats, money = x => `<span class="${x > 0 ? 'up' : x < 0 ? 'dn' : ''}">${x >= 0 ? '+' : ''}${x.toFixed(2)}$</span>`;
+    $("#paper-sum").innerHTML = `открыто ${p.open.length}${p.max_positions ? '/' + p.max_positions : ''} · нереализ. ${money(p.unrealized)} · закрыто ${st.n || 0}${since}`
+      + bookTotals(p, money) + confLine(p, money)
+      + (p.candidates !== undefined ? ` · коридоров годных ${p.candidates} · переходов в зону ${p.transitions || 0} (входов ${p.opened || 0}, мимо лимита ${p.skipped_limit || 0}${p.max_run ? `, против хода суток ${p.skipped_run || 0}` : ''}${p.pressed_long ? `, лонг прижат к лою суток ${p.skipped_pressed || 0}` : ''}${p.need_card_long ? `, лонг без карточки вверх ${p.skipped_nocard || 0}` : ''}${p.max_stop ? `, стоп от ${+(p.max_stop * 100).toFixed(1)}% ${p.skipped_wide || 0}` : ''}) · на тонких монетах пропущено ${p.skipped_turnover || 0} · цель ${Math.round((p.tp_pos || 0.5) * 100)}% высоты` : "")
+      + (p.risk_usd ? ` · риск $${p.risk_usd} на сделку` : ` · $${p.notional} на сделку`);
+    $("#paper-open tbody").innerHTML = p.open.length ? filt(p.open).map(o => `<tr><td class="sym">${esc(o.symbol)}</td>
+      <td class="${o.side === 'long' ? 'up' : 'dn'}">${o.side}${conf(o)}</td><td>${num(o.entry)}</td><td>${num(o.price)}</td>
+      <td>${money(o.pnl)} ${pct(o.ret, 2)}${rr(o.r)}</td><td>${o.pos.toFixed(2)}</td><td>${num(o.stop)}</td><td>${num(o.tp)}</td><td>${o.hold_h.toFixed(1)} ч</td></tr>`).join("")
+      : `<tr><td colspan="9" class="empty">позиций нет: жду, пока ликвидная монета войдёт в зону коридора</td></tr>`;
+    const pc = tradesFor("paper", p);
+    $("#paper-closed thead th").textContent = `закрыто · ${pc.length}`;
+    $("#paper-closed tbody").innerHTML = pc.length ? filt(pc).map(t => `<tr><td class="sym">${esc(t.symbol)}</td>
+      <td class="${t.side === 'long' ? 'up' : 'dn'}">${t.side}${conf(t)}</td><td>${num(t.entry)} → ${num(t.exit)}</td><td>${money(t.pnl)} ${pct(t.ret, 2)}${rr(t.r)}</td>
+      <td class="kind">${esc(t.reason)}</td><td>${t.hold_h.toFixed(1)} ч</td><td>${new Date(t.exit_ts * 1000).toLocaleString("ru", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})}</td></tr>`).join("")
+      : `<tr><td colspan="7" class="empty">закрытых сделок пока нет</td></tr>`;
+  }
+  tabAvail("paper", !!p);
+
+  const q = s.paper_setups;
+  if (q) {
+    const st = q.stats, money = x => `<span class="${x > 0 ? 'up' : x < 0 ? 'dn' : ''}">${x >= 0 ? '+' : ''}${x.toFixed(2)}$</span>`;
+    $("#psetup-sum").innerHTML = `открыто ${q.open.length}${q.max_positions ? '/' + q.max_positions : ''} · нереализ. ${money(q.unrealized)} · закрыто ${st.n || 0}${since}`
+      + bookTotals(q, money) + confLine(q, money) + (st.n ? ` · средняя ${pct(st.avg_ret, 2)}` : "")
+      + ` · ${q.params.risk_usd ? 'риск $' + q.params.risk_usd : '$' + q.notional} на сделку, стоп ${q.params.stop_atr ? q.params.stop_atr + " ATR" : (q.params.stop * 100).toFixed(0) + "%"}`
+      + `, цель ${q.params.tp_atr ? q.params.tp_atr + " ATR" : q.params.tp ? (q.params.tp * 100).toFixed(1) + "%" : "нет"}`
+      + (q.params.lock_atr ? `, замок прибыли после +${q.params.lock_atr} ATR (держит ${Math.round(q.params.lock_keep * 100)}% хода)` : "")
+      + `, горизонт ${q.params.hold_h} ч, вход по карточкам с баллом ≥ ${q.params.min_score}`
+      + (q.params.sym_stops_max ? `, пауза по монете после ${q.params.sym_stops_max} стопов за ${q.params.sym_block_h} ч` : "");
+    const by = Object.entries(q.by_setup || {}).sort((a, b) => b[1].n - a[1].n);
+    $("#psetup-by").innerHTML = by.length ? "по сетапам: " + by.map(([k, v]) => `<b>${esc(k)}</b> ${v.n} · ${money(v.pnl)} · ${(v.win_rate * 100).toFixed(0)}%`).join(" &nbsp;|&nbsp; ") : "";
+    $("#psetup-open tbody").innerHTML = q.open.length ? filt(q.open).map(o => `<tr><td class="sym">${esc(o.symbol)}</td><td>${esc(o.setup)} <span class="kind">${o.score}</span></td>
+      <td class="${o.side === 'long' ? 'up' : 'dn'}">${o.side}${conf(o)}</td><td>${num(o.entry)}</td><td>${num(o.price)}</td>
+      <td>${money(o.pnl)} ${pct(o.ret, 2)}${rr(o.r)}</td><td>${o.lock ?`<span title="замок прибыли: стоп подтянут">🔒 ${num(o.lock)}</span>` : num(o.stop)}</td>
+      <td>${o.tp ? num(o.tp) : '<span class="mut">ждёт ATR</span>'}</td><td>${o.left_h.toFixed(1)} ч</td></tr>`).join("")
+      : `<tr><td colspan="9" class="empty">позиций нет: жду карточку, которая уйдёт в Telegram</td></tr>`;
+    const qc = tradesFor("setups", q);
+    $("#psetup-closed thead th").textContent = `закрыто · ${qc.length}`;
+    $("#psetup-closed tbody").innerHTML = qc.length ? filt(qc).map(t => `<tr><td class="sym">${esc(t.symbol)}</td><td>${esc(t.setup)} <span class="kind">${t.score}</span></td>
+      <td class="${t.side === 'long' ? 'up' : 'dn'}">${t.side}${conf(t)}</td><td>${num(t.entry)} → ${num(t.exit)}</td><td>${money(t.pnl)} ${pct(t.ret, 2)}${rr(t.r)}</td>
+      <td class="kind">${esc(t.reason)}</td><td>${t.hold_h.toFixed(1)} ч</td><td>${new Date(t.exit_ts * 1000).toLocaleString("ru", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})}</td></tr>`).join("")
+      : `<tr><td colspan="8" class="empty">закрытых сделок пока нет</td></tr>`;
+  }
+  tabAvail("psetup", !!q);
+
+  const sc = s.paper_scalp;
+  if (sc) {
+    const st = sc.stats, money = x => `<span class="${x > 0 ? 'up' : x < 0 ? 'dn' : ''}">${x >= 0 ? '+' : ''}${x.toFixed(2)}$</span>`;
+    const P = sc.params;
+    $("#pscalp-sum").innerHTML = `открыто ${sc.open.length}${sc.max_positions ? '/' + sc.max_positions : ''} · нереализ. ${money(sc.unrealized)} · закрыто ${st.n || 0}${since}`
+      + bookTotals(sc, money) + confLine(sc, money)
+      + ` · риск $${P.risk_usd} на сделку, цель ${(P.tp_min * 100).toFixed(0)}–${(P.tp_max * 100).toFixed(0)}% (${P.tp_atr} ATR), стоп ${(P.stop_min * 100).toFixed(0)}–${(P.stop_max * 100).toFixed(0)}% (${P.stop_atr} ATR), до ${P.hold_h} ч`
+      + ` · карточек по делу ${sc.cards || 0}: входов ${sc.opened || 0}, монета занята ${sc.busy || 0}, встречная карточка ${sc.conflict || 0}, тихая ${sc.quiet || 0}, бурная ${sc.wild || 0}, прижата к краю суток ${sc.pressed || 0}, тонкая ${sc.thin || 0}`;
+    const by = Object.entries(sc.by_setup || {}).sort((a, b) => b[1].n - a[1].n);
+    $("#pscalp-by").innerHTML = "входы: " + Object.entries(P.setups || {}).map(([k, v]) => `${esc(k)} ${v}`).join(", ")
+      + (by.length ? " &nbsp;·&nbsp; итог: " + by.map(([k, v]) => `<b>${esc(k)}</b> ${v.n} · ${money(v.pnl)} · ${(v.win_rate * 100).toFixed(0)}%`).join(" &nbsp;|&nbsp; ") : "");
+    $("#pscalp-open tbody").innerHTML = sc.open.length ? filt(sc.open).map(o => `<tr><td class="sym">${esc(o.symbol)}</td><td>${esc(o.setup)} <span class="kind">${o.score}</span></td>
+      <td class="${o.side === 'long' ? 'up' : 'dn'}">${o.side}${conf(o)}</td><td>${num(o.entry)}</td><td>${num(o.price)}</td>
+      <td>${money(o.pnl)} ${pct(o.ret, 2)}${rr(o.r)}</td><td>${num(o.stop)}</td><td>${num(o.tp)}</td><td>$${o.notional.toFixed(0)}</td><td>${o.left_h.toFixed(1)} ч</td></tr>`).join("")
+      : `<tr><td colspan="10" class="empty">позиций нет: жду карточку «ложный пробой» или «капитуляция лонгов»</td></tr>`;
+    const scc = tradesFor("scalp", sc);
+    $("#pscalp-closed thead th").textContent = `закрыто · ${scc.length}`;
+    $("#pscalp-closed tbody").innerHTML = scc.length ? filt(scc).map(t => `<tr><td class="sym">${esc(t.symbol)}</td><td>${esc(t.setup)} <span class="kind">${t.score}</span></td>
+      <td class="${t.side === 'long' ? 'up' : 'dn'}">${t.side}${conf(t)}</td><td>${num(t.entry)} → ${num(t.exit)}</td><td>${money(t.pnl)} ${pct(t.ret, 2)}${rr(t.r)}</td>
+      <td class="kind">${esc(t.reason)}</td><td>${t.hold_h < 1 ? (t.hold_h * 60).toFixed(0) + " мин" : t.hold_h.toFixed(1) + " ч"}</td><td>${new Date(t.exit_ts * 1000).toLocaleString("ru", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})}</td></tr>`).join("")
+      : `<tr><td colspan="8" class="empty">закрытых сделок пока нет</td></tr>`;
+  }
+  tabAvail("pscalp", !!sc);
+
+  const rs = s.paper_rscalp;
+  // форма входа ренж-скальпа (23.11): книга берёт всё, итог — по меткам «монета», «подход», «снятие»
+  const EDGE_RU = {quiet: "тихая", mid: "средняя", wild: "бурная", creep: "ползучий", normal: "обычный", afar: "издалека", shallow: "мелкое", deep: "глубокое"};
+  const edgeTag = x => x.edge ? `<div style="font-size:11px;opacity:.7">${[x.edge.coin, x.edge.appr, x.edge.sweep].map(k => EDGE_RU[k] || "").filter(Boolean).join(" · ")}${x.edge.bf ? " · по свечам" : ""}</div>` : "";
+  const edgeTable = (book, money) => {
+    const e = book.by_edge;
+    if (!e || !e.labelled && !Object.values(e.groups || {}).some(g => g.open)) return "";
+    const c = b => !b || (!b.n && !b.open) ? `<td colspan="3" style="opacity:.5">—</td>`
+      : `<td>${b.n}${b.open ? ` <span style="opacity:.6">+${b.open} откр.</span>` : ""}</td><td>${b.n ? money(b.pnl) : ""}</td>`
+        + `<td>${b.n ? money(b.pnl / b.n) + ` <span style="opacity:.6">${(b.r / b.n >= 0 ? "+" : "") + (b.r / b.n).toFixed(2)}R · ${(100 * b.wins / b.n).toFixed(0)}%</span>` : ""}</td>`;
+    const P = book.edge_params || {};
+    const sec = (title, key, hint) => `<tr><td colspan="7" style="opacity:.7;padding-top:6px"><b>${title}</b> <span style="opacity:.7">${hint}</span></td></tr>`
+      + Object.keys(e.rows[key]).map(lab => `<tr><td>${EDGE_RU[lab]}</td>${c(e.rows[key][lab].S)}${c(e.rows[key][lab].L)}</tr>`).join("");
+    const g = e.groups;
+    return `<div style="opacity:.85;margin-bottom:4px"><b>Форма входа</b> — книга берёт все сигналы, итог закрытых сделок по меткам; размечено ${e.labelled} из ${e.total} (сделки до 23.11 размечены по свечам, тем же расчётом). На сделку: доллары, R и доля плюсовых.</div>`
+      + `<div class="wrap" style="max-width:980px"><table><thead><tr><th>метка</th><th>шорты</th><th>итог</th><th>на сделку</th><th>лонги</th><th>итог</th><th>на сделку</th></tr></thead><tbody>`
+      + sec("Монета", "coin", `по ATR(14) часа: тихая — меньше ${(100 * (P.atr_quiet || 0)).toFixed(1)}% цены, бурная — от ${(100 * (P.atr_wild || 0)).toFixed(1)}%`)
+      + sec("Подход", "appr", `шесть последних часовых закрытий от снятого уровня: ползучий — до ${P.creep} ATR, издалека — от ${P.afar} ATR`)
+      + sec("Снятие", "sweep", `глубокое — цена ушла за уровень на ${P.deep} ATR и больше`)
+      + `<tr><td colspan="7" style="opacity:.7;padding-top:6px"><b>Сочетания из разбора 23.11</b></td></tr>`
+      + `<tr><td>шорты: монета не бурная, подход не издалека</td>${c(g.short_good)}<td colspan="3"></td></tr>`
+      + `<tr><td>остальные шорты</td>${c(g.short_rest)}<td colspan="3"></td></tr>`
+      + `<tr><td>лонги: монета не тихая, подход издалека</td><td colspan="3"></td>${c(g.long_good)}</tr>`
+      + `<tr><td>остальные лонги</td><td colspan="3"></td>${c(g.long_rest)}</tr>`
+      + `</tbody></table></div>`;
+  };
+  if (rs) {
+    const st = rs.stats, money = x => `<span class="${x > 0 ? 'up' : x < 0 ? 'dn' : ''}">${x >= 0 ? '+' : ''}${x.toFixed(2)}$</span>`;
+    const P = rs.params;
+    $("#prscalp-sum").innerHTML = `открыто ${rs.open.length} · нереализ. ${money(rs.unrealized)} · закрыто ${st.n || 0}${since}`
+      + bookTotals(rs, money) + confLine(rs, money)
+      + ` · риск $${P.risk_usd} на сделку, цель ${(P.tp_min * 100).toFixed(0)}–${(P.tp_max * 100).toFixed(0)}% (${P.tp_atr} ATR), стоп ${(P.stop_min * 100).toFixed(0)}–${(P.stop_max * 100).toFixed(0)}% (${P.stop_atr} ATR), до ${P.hold_h} ч`
+      + ` · снятий у края ${rs.cards || 0}: входов ${rs.opened || 0}, монета занята ${rs.busy || 0}, тихая ${rs.quiet || 0}, бурная ${rs.wild || 0}, прижата к краю суток ${rs.pressed || 0}, тонкая ${rs.thin || 0}`;
+    const by = Object.entries(rs.by_setup || {}).sort((a, b) => b[1].n - a[1].n);
+    $("#prscalp-by").innerHTML = "вход прямо на снятии локального хая/лоя (6 ч) у края коридора ренж-бота: шорт у верха, лонг у низа"
+      + (by.length ? " &nbsp;·&nbsp; итог: " + by.map(([k, v]) => `<b>${esc(k)}</b> ${v.n} · ${money(v.pnl)} · ${(v.win_rate * 100).toFixed(0)}%`).join(" &nbsp;|&nbsp; ") : "");
+    $("#prscalp-edge").innerHTML = edgeTable(rs, money);
+    $("#prscalp-open tbody").innerHTML = rs.open.length ? filt(rs.open).map(o => `<tr><td class="sym">${esc(o.symbol)}</td><td>${esc(o.setup)}${edgeTag(o)}</td>
+      <td class="${o.side === 'long' ? 'up' : 'dn'}">${o.side}${conf(o)}</td><td>${num(o.entry)}</td><td>${num(o.price)}</td>
+      <td>${money(o.pnl)} ${pct(o.ret, 2)}${rr(o.r)}</td><td>${num(o.stop)}</td><td>${num(o.tp)}</td><td>$${o.notional.toFixed(0)}</td><td>${o.left_h.toFixed(1)} ч</td></tr>`).join("")
+      : `<tr><td colspan="10" class="empty">позиций нет: жду снятия хая у верха или лоя у низа коридора</td></tr>`;
+    const rsc = tradesFor("rscalp", rs);
+    $("#prscalp-closed thead th").textContent = `закрыто · ${rsc.length}`;
+    $("#prscalp-closed tbody").innerHTML = rsc.length ? filt(rsc).map(t => `<tr><td class="sym">${esc(t.symbol)}</td><td>${esc(t.setup)}${edgeTag(t)}</td>
+      <td class="${t.side === 'long' ? 'up' : 'dn'}">${t.side}${conf(t)}</td><td>${num(t.entry)} → ${num(t.exit)}</td><td>${money(t.pnl)} ${pct(t.ret, 2)}${rr(t.r)}</td>
+      <td class="kind">${esc(t.reason)}</td><td>${t.hold_h < 1 ? (t.hold_h * 60).toFixed(0) + " мин" : t.hold_h.toFixed(1) + " ч"}</td><td>${new Date(t.exit_ts * 1000).toLocaleString("ru", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})}</td></tr>`).join("")
+      : `<tr><td colspan="8" class="empty">закрытых сделок пока нет</td></tr>`;
+  }
+  tabAvail("prscalp", !!rs);
+
+  // мульти-бот (18.11): сигналы четырёх книг, свой набор фильтров на каждый источник
+  const mb = s.paper_multi;
+  if (mb) {
+    const st = mb.stats, money = x => `<span class="${x > 0 ? 'up' : x < 0 ? 'dn' : ''}">${x >= 0 ? '+' : ''}${x.toFixed(2)}$</span>`;
+    const SN = mb.source_names || {}, FN = mb.filter_names || {}, meta = mb.filters_meta || {};
+    const mbSince = mb.since ? ` · учёт с ${new Date(mb.since * 1000).toLocaleString("ru", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})}` : since;
+    $("#pmulti-sum").innerHTML = `открыто ${mb.open.length} · нереализ. ${money(mb.unrealized)} · закрыто ${st.n || 0}${mbSince}`
+      + bookTotals(mb, money) + ` · с запуска сканера сигналов ${mb.cards || 0}: входов ${mb.opened || 0}, монета занята ${mb.busy || 0}`;
+    const src = Object.keys(SN).map(k => {
+      const b = (mb.by_source || {})[k] || {n: 0, pnl: 0, open: 0, open_pnl: 0}, f = (mb.filters || {})[k] || [], fs = (mb.fstats || {})[k] || {};
+      const cut = Object.entries(fs).filter(([q]) => q !== "взято" && q !== "занята").map(([q, n]) => `${esc(FN[q] || q)} ${n}`).join(", ");
+      return `<b>${esc(SN[k])}</b>${sidesButtons(s.multi_sides, k)}: закрыто ${b.n} · ${money(b.pnl)}, открыто ${b.open} · ${money(b.open_pnl)}`
+        + ` — фильтры: ${f.length ? f.map(q => esc(FN[q] || q)).join(", ") : "нет"}` + (cut ? ` — отсеяно: ${cut}` : "");
+    }).join("<br>");
+    $("#pmulti-by").innerHTML = `одна позиция на монету; стоп, цель и срок — как у книги-источника; `
+      + (mb.risk_usd ? `риск $${mb.risk_usd} на каждую сделку` + (mb.max_notional ? ` (сумма до $${mb.max_notional})` : "") : `суммы как у источников`)
+      + `. Набор фильтров: ${esc(meta.source || "")}`
+      + (meta.days ? `, выбран по дням ${esc(String(meta.days))}` : "") + (meta.built ? ` (${esc(String(meta.built))})` : "") + `<br>` + src;
+    $("#pmulti-open tbody").innerHTML = mb.open.length ? filt(mb.open).map(o => `<tr><td class="sym">${esc(o.symbol)}</td><td>${esc(o.setup)}</td>
+      <td class="${o.side === 'long' ? 'up' : 'dn'}">${o.side}${conf(o)}</td><td>${num(o.entry)}</td><td>${num(o.price)}</td>
+      <td>${money(o.pnl)} ${pct(o.ret, 2)}${rr(o.r)}</td><td>${num(o.stop)}</td><td>${o.tp ? num(o.tp) : "—"}</td><td>$${o.notional.toFixed(0)}</td><td>${o.left_h.toFixed(1)} ч</td></tr>`).join("")
+      : `<tr><td colspan="10" class="empty">позиций нет: жду сигнала любой из четырёх книг, который пройдёт фильтры</td></tr>`;
+    const mbc = tradesFor("multi", mb);
+    $("#pmulti-closed thead th").textContent = `закрыто · ${mbc.length}`;
+    $("#pmulti-closed tbody").innerHTML = mbc.length ? filt(mbc).map(t => `<tr><td class="sym">${esc(t.symbol)}</td><td>${esc(t.setup)}</td>
+      <td class="${t.side === 'long' ? 'up' : 'dn'}">${t.side}${conf(t)}</td><td>${num(t.entry)} → ${num(t.exit)}</td><td>${money(t.pnl)} ${pct(t.ret, 2)}${rr(t.r)}</td>
+      <td class="kind">${esc(t.reason)}</td><td>${t.hold_h < 1 ? (t.hold_h * 60).toFixed(0) + " мин" : t.hold_h.toFixed(1) + " ч"}</td><td>${new Date(t.exit_ts * 1000).toLocaleString("ru", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})}</td></tr>`).join("")
+      : `<tr><td colspan="8" class="empty">закрытых сделок пока нет</td></tr>`;
+  }
+  tabAvail("pmulti", !!mb);
+
+  renderLiveAccount(s);
+  const pp = s.paper_pump;
+  if (pp) {
+    const st = pp.stats, money = x => `<span class="${x > 0 ? 'up' : x < 0 ? 'dn' : ''}">${x >= 0 ? '+' : ''}${x.toFixed(2)}$</span>`;
+    const P = pp.params, D = pp.detector || {}, DP = D.params || {};
+    $("#ppump-sum").innerHTML = `открыто ${pp.open.length}${pp.max_positions ? '/' + pp.max_positions : ''} · нереализ. ${money(pp.unrealized)} · закрыто ${st.n || 0}${since}`
+      + bookTotals(pp, money) + confLine(pp, money)
+      + ` · $${P.notional} на сделку, цель −${(P.fixed_tp * 100).toFixed(0)}%, стоп +${(P.fixed_stop * 100).toFixed(0)}%, до ${P.hold_h} ч`
+      + ` · разгонов замечено ${D.pumps || 0}: входов ${pp.opened || 0}, монета занята ${pp.busy || 0}; из них поздних ${D.stale || 0}, ползучих ${D.creep || 0}${DP.skip_shape ? " (пропущены)" : ""}; уже шли на старте ${D.late || 0}, в паузе ${D.cooldown || 0}; сейчас разогнано ${D.active || 0}`;
+    const shapeRule = (DP.max_high_age_h ? `поздний — хай суток старше ${DP.max_high_age_h} ч` : "")
+      + (DP.max_high_age_h && DP.max_hot_hours ? ", " : "")
+      + (DP.max_hot_hours ? `ползучий — за сутки больше ${DP.max_hot_hours} часов с оборотом от ×${DP.hot_mult} к норме часа` : "");
+    $("#ppump-by").innerHTML = (DP.rise === undefined ? "" : `шорт, когда обычно тихую монету (оборот $${(DP.min_base / 1e6).toFixed(1)}–${(DP.max_base / 1e6).toFixed(0)} млн в сутки) разогнали: `
+      + `рост за сутки от ${(DP.rise * 100).toFixed(0)}% на обороте в ${DP.mult} раз выше её нормы`
+      + (shapeRule ? `; форма разгона: ${shapeRule} — такие ${DP.skip_shape ? "пропускаем" : "берём, но считаем отдельно"}` : "")
+      + `; пауза по монете ${DP.cooldown_h} ч; токены акций не берём`)
+      + (D.tradfi ? "" : ' · <span class="dn">список токенов акций ещё не загружен — входов нет</span>') + shapeLine(pp, money) + bookWatchLine(pp);
+    // кандидаты: тихие монеты, которые уже близко к условию разгона, — их стакан пишется заранее
+    const cands = pp.candidates || [];
+    const KP = ((s.paper_spike || {}).detector || {}).params || {};   // книга «всплеск часа»: порог оборота часа
+    const need = (have, want, txt) => have >= want ? `<span class="up">${txt}</span>` : `${txt} <span class="mut">из ${want === DP.rise ? "+" + (want * 100).toFixed(0) + "%" : "×" + want}</span>`;
+    $("#ppump-cand thead th").textContent = `кандидаты в разгон · ${cands.length}`;
+    $("#ppump-cand tbody").innerHTML = cands.length ? filt(cands).map(c => `<tr><td class="sym">${esc(c.symbol)}</td>
+      <td>${need(c.r24, DP.rise, (c.r24 >= 0 ? "+" : "") + (c.r24 * 100).toFixed(1) + "%")}</td><td>${need(c.mult, DP.mult, "×" + c.mult.toFixed(1))}</td><td>${c.k == null ? "—" : need(c.k, KP.hour_mult || 80, "×" + c.k.toFixed(0))}</td>
+      <td>$${(c.base / 1e6).toFixed(2)} млн</td><td>${c.hot}</td><td>${c.high_age < 0.2 ? "сейчас" : c.high_age.toFixed(1) + " ч назад"}</td>
+      <td>${shapeTag(c).trim() || "—"}</td><td>${esc(c.status)}</td><td>${esc(c.spike_status || "—")}</td><td>${c.seen < 60 ? "сейчас" : ago(c.seen / 60) + " назад"}</td></tr>`).join("")
+      : `<tr><td colspan="11" class="empty">кандидатов нет: ни одна тихая монета сейчас не близка к разгону (рост за сутки от ${((DP.watch_rise || 0.07) * 100).toFixed(0)}% при обороте суток от ×${DP.watch_mult || 5} к норме${KP.watch_hour_mult ? " или часа от ×" + KP.watch_hour_mult + " к норме часа" : ""})</td></tr>`;
+    $("#ppump-open tbody").innerHTML = pp.open.length ? filt(pp.open).map(o => `<tr><td class="sym">${esc(o.symbol)}</td><td>${esc(o.setup)}${shapeTag(o)}</td>
+      <td class="${o.side === 'long' ? 'up' : 'dn'}">${o.side}${conf(o)}</td><td>${num(o.entry)}</td><td>${num(o.price)}</td>
+      <td>${money(o.pnl)} ${pct(o.ret, 2)}${rr(o.r)}</td><td>${num(o.stop)}</td><td>${num(o.tp)}</td><td>$${o.notional.toFixed(0)}</td><td>${o.left_h.toFixed(1)} ч</td></tr>`).join("")
+      : `<tr><td colspan="10" class="empty">позиций нет: жду, пока тихую монету разгонят на объёме</td></tr>`;
+    const ppc = tradesFor("pump", pp);
+    $("#ppump-closed thead th").textContent = `закрыто · ${ppc.length}`;
+    $("#ppump-closed tbody").innerHTML = ppc.length ? filt(ppc).map(t => `<tr><td class="sym">${esc(t.symbol)}</td><td>${esc(t.setup)}${shapeTag(t)}</td>
+      <td class="${t.side === 'long' ? 'up' : 'dn'}">${t.side}${conf(t)}</td><td>${num(t.entry)} → ${num(t.exit)}</td><td>${money(t.pnl)} ${pct(t.ret, 2)}${rr(t.r)}</td>
+      <td class="kind">${esc(t.reason)}</td><td>${t.hold_h < 1 ? (t.hold_h * 60).toFixed(0) + " мин" : t.hold_h.toFixed(1) + " ч"}</td><td>${new Date(t.exit_ts * 1000).toLocaleString("ru", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})}</td></tr>`).join("")
+      : `<tr><td colspan="8" class="empty">закрытых сделок пока нет</td></tr>`;
+  }
+  tabAvail("ppump", !!pp || !!s.paper_liqp);
+
+  // «всплеск часа» (12.11, случай TAIKO): ранний вход в тот же разгон по обороту последнего часа; книга отдельная, чтобы по
+  // каждой монете было видно, что дал ранний вход и что дала (или не дала) книга разгона
+  const ks = s.paper_spike;
+  $("#pspike").hidden = !ks;
+  if (ks) {
+    const st = ks.stats, money = x => `<span class="${x > 0 ? 'up' : x < 0 ? 'dn' : ''}">${x >= 0 ? '+' : ''}${x.toFixed(2)}$</span>`;
+    const P = ks.params, D = ks.detector || {}, KP = D.params || {}, F = ks.by_fate;
+    const dur = h => h < 1 ? (h * 60).toFixed(0) + " мин" : h.toFixed(1) + " ч";
+    const fate = f => !f ? "—" : f.state === "wait" ? '<span class="mut">пока не вошла</span>' : f.state === "none" ? "не вошла: всплеск погас"
+      : `вошла через ${dur(f.after_h)} по ${num(f.entry)}: ${money(f.pnl)}${f.state === "open" ? " (открыта)" : ""}`;
+    $("#pspike-sum").innerHTML = `открыто ${ks.open.length} · нереализ. ${money(ks.unrealized)} · закрыто ${st.n || 0}${since}`
+      + bookTotals(ks, money)
+      + ` · $${P.notional} на сделку, цель −${(P.fixed_tp * 100).toFixed(0)}%, стоп +${(P.fixed_stop * 100).toFixed(0)}%, до ${P.hold_h} ч`
+      + ` · всплесков замечено ${D.spikes || 0}: входов ${ks.opened || 0}, монета занята ${ks.busy || 0}; уже шли на старте ${D.late || 0}, в паузе ${D.cooldown || 0}; сейчас условие выполнено у ${D.active || 0}`;
+    const part = (x, lab, withPump) => `${lab}: закрыто ${x.n}${x.n ? " (в плюсе " + x.wins + ")" : ""}, ${money(x.pnl)}, открыто ${x.open}, ${money(x.open_pnl)}`
+      + (withPump ? ` — книга разгона на тех же монетах: ${money(x.pump_pnl + x.pump_open_pnl)} (сделок ${x.pump_n + x.pump_open})` : "");
+    $("#pspike-by").innerHTML = (KP.rise === undefined ? "" : `шорт, когда у тихой монеты рост за сутки от ${(KP.rise * 100).toFixed(0)}%, а оборот за последний час в ${KP.hour_mult} раз выше нормы часа, `
+      + `но оборот суток ещё меньше ×${KP.day_mult} (иначе это вход книги разгона); пауза по монете ${KP.cooldown_h} ч, общая с книгой разгона`)
+      + (F ? `<div style="margin-top:4px" title="книга разгона входит по своему правилу независимо; сравнение — за сутки после входа этой книги">сравнение с книгой разгона — `
+        + [part(F.faded, "<b>всплеск погас</b> (она за сутки не вошла)"), part(F.early, "<b>разгон пошёл дальше</b> (она вошла позже)", true),
+           `ещё не ясно (сутки не прошли): ${F.wait.n + F.wait.open}`].join(" · ") + `</div>` : "");
+    $("#pspike-open tbody").innerHTML = ks.open.length ? filt(ks.open).map(o => `<tr><td class="sym">${esc(o.symbol)}${shapeTag(o)}</td>
+      <td class="${o.side === 'long' ? 'up' : 'dn'}">${o.side}${conf(o)}</td><td>${num(o.entry)}</td><td>${num(o.price)}</td>
+      <td>${money(o.pnl)} ${pct(o.ret, 2)}</td><td>${num(o.stop)}</td><td>${num(o.tp)}</td><td>${o.left_h.toFixed(1)} ч</td><td>${fate(o.pump)}</td></tr>`).join("")
+      : `<tr><td colspan="9" class="empty">позиций нет: жду час с оборотом от ×${KP.hour_mult || 80} к норме часа при росте за сутки от ${((KP.rise || 0.1) * 100).toFixed(0)}%</td></tr>`;
+    const ksc = tradesFor("spike", ks);
+    $("#pspike-closed thead th").textContent = `закрыто · ${ksc.length}`;
+    $("#pspike-closed tbody").innerHTML = ksc.length ? filt(ksc).map(t => `<tr><td class="sym">${esc(t.symbol)}${shapeTag(t)}</td>
+      <td>${num(t.entry)} → ${num(t.exit)}</td><td>${money(t.pnl)} ${pct(t.ret, 2)}</td>
+      <td class="kind">${esc(t.reason)}</td><td>${dur(t.hold_h)}</td><td>${new Date(t.exit_ts * 1000).toLocaleString("ru", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})}</td><td>${fate(t.pump)}</td></tr>`).join("")
+      : `<tr><td colspan="7" class="empty">закрытых сделок пока нет</td></tr>`;
+  }
+
+  // «разгон с ликвидациями лонгов» (01.12): проверка находки вперёд. В журнале каждый разгон (рост за час), книга входит только
+  // по помеченным — тем, где за полчаса до входа уже ликвидировали лонгов; гипотеза — разница между двумя группами
+  const lq = s.paper_liqp;
+  $("#pliqp").hidden = !lq;
+  if (lq) {
+    const st = lq.stats, money = x => `<span class="${x > 0 ? 'up' : x < 0 ? 'dn' : ''}">${x >= 0 ? '+' : ''}${x.toFixed(2)}$</span>`;
+    const P = lq.params, D = lq.detector || {}, LP = D.params || {}, C = lq.compare || {};
+    const dur = h => h < 1 ? (h * 60).toFixed(0) + " мин" : h.toFixed(1) + " ч";
+    const kusd = x => x == null ? '<span class="mut">—</span>' : "$" + (x >= 1e6 ? (x / 1e6).toFixed(2) + " млн" : x >= 1000 ? (x / 1e3).toFixed(1) + " тыс" : Math.round(x));
+    const when = ts => new Date(ts * 1000).toLocaleString("ru", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"});
+    $("#pliqp-sum").innerHTML = `открыто ${lq.open.length} · нереализ. ${money(lq.unrealized)} · закрыто ${st.n || 0}${since}`
+      + bookTotals(lq, money)
+      + ` · $${P.notional} на сделку, выход через ${dur(P.hold_h)}, защитный стоп +${(P.fixed_stop * 100).toFixed(0)}%`
+      + ` · разгонов замечено ${D.pumps || 0}: помечено ${D.marked || 0}, не помечено ${D.unmarked || 0}, без записи ликвидаций ${D.nodata || 0}; входов ${lq.opened || 0}; <span title="после перезапуска сканера детектор не помнит прошлые ${LP.quiet_h || 4} ч, поэтому начало разгона сверяется с пятиминутными свечами биржи: если такой рост там уже был, это не начало — в журнал не идёт">начались раньше, чем детектор их увидел, ${D.late || 0}</span>${D.unknown ? `, начало не подтверждено (нет свечей биржи) ${D.unknown}` : ""}; сейчас условие выполнено у ${D.active || 0}`;
+    const grp = (g, lab) => {
+      if (!g || !g.n) return `${lab}: пока нет`;
+      const cell = (x, h) => !x || !x.n ? "" : `, шорт на ${h} ${pct(x.mean, 2)} (${x.n} с ценой на сроке, в плюсе ${x.wins})`;
+      return `${lab}: ${g.n}` + cell(g.s1h, "час") + cell(g.s4h, "4 часа") + cell(g.s24h, "сутки");
+    };
+    $("#pliqp-by").innerHTML = (LP.rise === undefined ? "" : `проверка гипотезы 01.12: монета выросла на ${+(LP.rise * 100).toFixed(1)}% и больше за ${LP.window_min} минут (до этого ${LP.quiet_h} ч такого роста не было), `
+      + `и за ${LP.liq_window_min} минут до входа уже ликвидировали лонгов на ${LP.liq_min >= 1000 ? "$" + +(LP.liq_min / 1e3).toFixed(1) + " тыс" : "$" + LP.liq_min} и больше → шорт на ${dur(P.hold_h)}; книга входит на ${(LP.venues || []).map(exName).join(", ")}; токены акций не берём`)
+      + (D.tradfi === 0 ? ' · <span class="dn">список токенов акций ещё не загружен — разгоны не пишутся</span>' : "")
+      + `<div style="margin-top:4px" title="гипотеза — это разница между двумя группами; в расчёте по записи 11.11–01.12 было +4.06% у помеченных против +0.38% у остальных; считаются только биржи, на которых книга входит">сравнение по журналу — `
+      + [grp(C.marked, "<b>помеченные</b> (лонгов уже ликвидируют)"), grp(C.unmarked, "<b>остальные</b>"),
+         C.nodata && C.nodata.n ? grp(C.nodata, "без записи ликвидаций") : ""].filter(Boolean).join(" · ") + `</div>`;
+    $("#pliqp-open tbody").innerHTML = lq.open.length ? filt(lq.open).map(o => `<tr><td class="sym">${esc(o.symbol)}</td>
+      <td class="${o.side === 'long' ? 'up' : 'dn'}">${o.side}</td><td>${num(o.entry)}</td><td>${num(o.price)}</td>
+      <td>${money(o.pnl)} ${pct(o.ret, 2)}</td><td>${num(o.stop)}</td><td>${dur(o.left_h)}</td></tr>`).join("")
+      : `<tr><td colspan="7" class="empty">позиций нет: жду разгон, в котором уже ликвидируют лонгов</td></tr>`;
+    const lqc = tradesFor("liqp", lq);
+    $("#pliqp-closed thead th").textContent = `закрыто · ${lqc.length}`;
+    $("#pliqp-closed tbody").innerHTML = lqc.length ? filt(lqc).map(t => `<tr><td class="sym">${esc(t.symbol)}</td>
+      <td>${num(t.entry)} → ${num(t.exit)}</td><td>${money(t.pnl)} ${pct(t.ret, 2)}</td>
+      <td class="kind">${esc(t.reason)}</td><td>${dur(t.hold_h)}</td><td>${when(t.exit_ts)}</td></tr>`).join("")
+      : `<tr><td colspan="6" class="empty">закрытых сделок пока нет</td></tr>`;
+    const evs = lq.events || [];
+    $("#pliqp-events thead th").textContent = `журнал разгонов · последние ${evs.length}`;
+    $("#pliqp-events tbody").innerHTML = evs.length ? filt(evs).map(e => `<tr><td class="sym">${esc(e.symbol)}</td><td>${when(e.ts)}</td><td>${esc(exName(e.venue))}</td>
+      <td>${pct(e.r60, 1)}</td><td>${kusd(e.liq_long)}</td><td>${kusd(e.liq_short)}</td>
+      <td>${e.marked == null ? '<span class="mut">нет записи</span>' : e.marked ? '<span class="up">да</span>' : "нет"}</td><td>${esc(e.taken_text || "")}</td>
+      <td>${pct(e.s1h, 2)}</td><td>${pct(e.s4h, 2)}</td><td>${pct(e.s24h, 2)}</td>
+      <td>${e.worst1h == null ? '<span class="mut">—</span>' : "+" + (e.worst1h * 100).toFixed(1) + "%"}</td></tr>`).join("")
+      : `<tr><td colspan="12" class="empty">разгонов пока не было: первый час после старта сканер копит свою поминутную историю цены</td></tr>`;
+  }
+
+  $("#alerts").innerHTML = s.alerts.length ? filt(s.alerts).map(a => `<li><time>${new Date(a.ts * 1000).toLocaleTimeString("ru", {hour: "2-digit", minute: "2-digit"})}</time>
+    <b>${esc(a.symbol)}</b><span class="kind">${esc(a.kind)}</span> ${esc(a.detail)}</li>`).join("") : `<li class="empty">пока тихо</li>`;
+}
+async function load() {
+  try {
+    const r = await fetch("/api/state", {cache: "no-store"});
+    // Сервер с 11.11 шлёт бесконечность и nan как null (web.py, dumps). Процесс, запущенный до этой правки, пишет их как
+    // Infinity / NaN — такой ответ JSON.parse не берёт целиком, и страница писала «нет связи со сканером» (11.11: в книге
+    // одна прибыльная сделка и ни одной убыточной → профит-фактор бесконечный). Поэтому читаем текст и правим такие числа сами.
+    state = JSON.parse((await r.text()).replace(/([:\[,]\s*)(-?Infinity|NaN)(?=\s*[,}\]])/g, "$1null"));
+    if (state.build && !BUILD.startsWith("__") && state.build !== BUILD && $("#modal").hidden) { location.reload(); return; }
+    render();
+  } catch (e) {
+    $("#status").textContent = "нет связи со сканером: " + e;
+  }
+}
+document.querySelectorAll("th[data-k]").forEach(th => th.addEventListener("click", () => {
+  const key = th.closest("table").id;
+  const k = th.dataset.k;
+  sort[key] = sort[key][0] === k ? [k, -sort[key][1]] : [k, k === "symbol" || k === "zone" || k === "kind" ? 1 : -1];
+  render();
+}));
+// ---------- окно графика ----------
+const BUILD = "__BUILD__";   // подставляет сервер; когда у сервера другая — страницу перезагружаем (новый код графика)
+const M = { sym: null, interval: "60", tv: false, chart: null, candles: null, volume: null, lines: [], tvWidget: null, markMode: false, data: null, pending: null,
+  live: null, base: [], liveMarkers: [], bursts: [], first: 0, wallLines: new Map(), zoneLines: [], tradeLines: [], since: 0, thr: { big: 1e4, liq: 5e3 } };
+function openChart(sym) {
+  if (M.sym !== sym && M.chart) {   // другая монета — график с нуля: автошкала заново, без свечей прошлой монеты
+    M.chart.remove();
+    M.chart = M.candles = M.volume = null;
+    M.lines = []; M.tradeLines = []; M.wallLines = new Map(); M.zoneLines = []; M.liveMarkers = []; M.base = []; M.bursts = [];
+  }
+  M.sym = sym;
+  M.pending = null;
+  M.data = null;
+  $("#m-watch").hidden = true;
+  $("#m-watch").textContent = "👁 Следить в стакане";
+  $("#modal").hidden = false;
+  $("#m-sym").textContent = sym;
+  $("#m-tvlink").href = `https://www.tradingview.com/chart/?symbol=BYBIT:${encodeURIComponent(sym)}.P`;
+  $("#m-bybit").href = `https://www.bybit.com/trade/usdt/${encodeURIComponent(sym)}`;
+  loadChart();
+}
+function closeChart() {
+  liveStop();
+  $("#modal").hidden = true;
+  M.sym = null;
+}
+async function loadChart(retry = 1) {
+  if (!M.sym) return;
+  $("#m-st").textContent = "загружаю…";
+  let d;
+  const sym = M.sym;
+  try {
+    const r = await fetch(`/api/chart?symbol=${encodeURIComponent(sym)}&interval=${M.interval}`, {cache: "no-store"});
+    d = await r.json();
+    if (!r.ok || d.error) throw new Error(d.error || r.status);
+  } catch (e) {
+    if (retry > 0 && M.sym === sym) { $("#m-st").textContent = "нет данных: " + e + " — пробую ещё раз…"; setTimeout(() => { if (M.sym === sym) loadChart(retry - 1); }, 1500); return; }
+    $("#m-st").textContent = "нет данных: " + e;
+    return;
+  }
+  if (M.sym !== sym) return;   // пока грузили, открыли другую монету
+  const t = d.ticker;
+  $("#m-st").innerHTML = `<span id="m-price">${num(d.price)}</span> · 1ч ${pct(t.r60)} · 24ч ${pct(t.pct24)} · OI ${usd(t.oi_usd)} (15м ${pct(t.o15)}) · фандинг ${pct(t.funding, 3)} · оборот ${usd(t.turnover)}<span id="m-live" class="mut"> · ○ поток…</span>`;
+  const bn = d.venue === "binance_fut";   // ссылки — на биржу графика
+  $("#m-tvlink").href = `https://www.tradingview.com/chart/?symbol=${bn ? "BINANCE" : "BYBIT"}:${encodeURIComponent(M.sym)}.P`;
+  $("#m-bybit").href = bn ? `https://www.binance.com/en/futures/${encodeURIComponent(M.sym)}` : `https://www.bybit.com/trade/usdt/${encodeURIComponent(M.sym)}`;
+  $("#m-bybit").textContent = bn ? "Binance ↗" : "Bybit ↗";
+  renderSide(d);
+  if (M.tv) renderTV(); else renderCandles(d);
+  liveStart();
+}
+function renderCandles(d) {
+  $("#tv").hidden = true; $("#chart").hidden = false;
+  if (!window.LightweightCharts) { $("#chart").innerHTML = '<div class="empty">библиотека графика не загрузилась (нет интернета?) — нажми TradingView или открой по ссылке</div>'; return; }
+  if (!M.chart) {
+    M.chart = LightweightCharts.createChart($("#chart"), {
+      layout: { background: { color: "#0f1419" }, textColor: "#8a97a8" },
+      grid: { vertLines: { color: "#1b222c" }, horzLines: { color: "#1b222c" } },
+      rightPriceScale: { borderColor: "#273242" }, timeScale: { borderColor: "#273242", timeVisible: true, secondsVisible: false },
+      crosshair: { mode: 0 }, autoSize: true,
+    });
+    M.candles = M.chart.addCandlestickSeries({ upColor: "#3ddc97", downColor: "#ff6b6b", borderVisible: false, wickUpColor: "#3ddc97", wickDownColor: "#ff6b6b",
+      priceFormat: { type: "price", precision: 6, minMove: 0.000001 } });
+    M.volume = M.chart.addHistogramSeries({ priceFormat: { type: "volume" }, priceScaleId: "vol" });
+    M.chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+    M.chart.subscribeClick(param => {
+      if (!M.markMode || !param.point || !param.time) return;
+      const price = M.candles.coordinateToPrice(param.point.y);
+      M.pending = { ts: param.time, price };
+      renderSide(M.data);
+    });
+    M.chart.timeScale().subscribeVisibleLogicalRangeChange(scheduleMarkers);   // выносы отбираются по видимому участку и масштабу
+  }
+  M.data = d;
+  const prec = d.price >= 1000 ? 1 : d.price >= 100 ? 2 : d.price >= 1 ? 4 : 6;
+  M.candles.applyOptions({ priceFormat: { type: "price", precision: prec, minMove: Math.pow(10, -prec) } });
+  M.candles.setData(d.bars.map(b => ({ time: b[0], open: b[1], high: b[2], low: b[3], close: b[4] })));
+  M.volume.setData(d.bars.map(b => ({ time: b[0], value: b[5], color: b[4] >= b[1] ? "rgba(61,220,151,.35)" : "rgba(255,107,107,.35)" })));
+  M.lines.forEach(l => M.candles.removePriceLine(l)); M.lines = [];
+  M.tradeLines.forEach(s => { try { M.chart.removeSeries(s); } catch (e) {} }); M.tradeLines = [];
+  const line = (price, color, title, style = 2) => M.lines.push(M.candles.createPriceLine({ price, color, lineWidth: 1, lineStyle: style, axisLabelVisible: true, title }));
+  if (d.range) {
+    line(d.range.hi, "#ffb347", `верх коридора (${d.range.top})`, 0);
+    line(d.range.lo, "#5aa9ff", `низ коридора (${d.range.bot})`, 0);
+    const h = d.range.hi - d.range.lo;
+    line(d.range.hi - 0.15 * h, "rgba(255,179,71,.5)", "зона", 3);
+    line(d.range.lo + 0.15 * h, "rgba(90,169,255,.5)", "зона", 3);
+  }
+  if (d.paper) { line(d.paper.entry, "#8c98ff", `бумага ${d.paper.side}`, 0); line(d.paper.stop, "#ff6b6b", "стоп", 2); line(d.paper.tp, "#3ddc97", "цель", 2); }
+  if (d.paper_setup) { line(d.paper_setup.entry, "#ffb347", `сетап ${d.paper_setup.side}`, 0); line(d.paper_setup.stop, "#ff6b6b", "стоп", 2); if (d.paper_setup.tp) line(d.paper_setup.tp, "#3ddc97", "цель", 2); }
+  if (d.paper_scalp) { line(d.paper_scalp.entry, "#c58cff", `скальп ${d.paper_scalp.side}`, 0); line(d.paper_scalp.stop, "#ff6b6b", "стоп", 2); line(d.paper_scalp.tp, "#3ddc97", "цель", 2); }
+  if (d.paper_rscalp) { line(d.paper_rscalp.entry, "#4dd0e1", `ренж-скальп ${d.paper_rscalp.side}`, 0); line(d.paper_rscalp.stop, "#ff6b6b", "стоп", 2); line(d.paper_rscalp.tp, "#3ddc97", "цель", 2); }
+  if (d.paper_pump) { line(d.paper_pump.entry, "#ff8a65", `разгон ${d.paper_pump.side}`, 0); line(d.paper_pump.stop, "#ff6b6b", "стоп", 2); line(d.paper_pump.tp, "#3ddc97", "цель", 2); }
+  if (d.paper_spike) { line(d.paper_spike.entry, "#f06292", `всплеск ${d.paper_spike.side}`, 0); line(d.paper_spike.stop, "#ff6b6b", "стоп", 2); line(d.paper_spike.tp, "#3ddc97", "цель", 2); }
+  const markers = [];
+  const step = { "1": 60, "5": 300, "15": 900, "60": 3600, "240": 14400, "D": 86400 }[M.interval];
+  const snap = ts => Math.floor(ts / step) * step;
+  d.setups.forEach(s => markers.push({ time: snap(s.first_ts), position: s.bias < 0 ? "aboveBar" : "belowBar", color: s.bias < 0 ? "#ff6b6b" : s.bias > 0 ? "#3ddc97" : "#8a97a8", shape: s.bias < 0 ? "arrowDown" : "arrowUp", text: s.name }));
+  // сделки обоих бумажных ботов (просьба автора 08.11): стрелка входа, квадрат выхода с результатом
+  // и пунктир между ними; вход старше графика не рисуем, линия тогда идёт от левого края
+  const first0 = d.bars.length ? d.bars[0][0] : 0;
+  const why = { tp: "цель", stop: "стоп", lock: "замок прибыли", reverse: "разворот", range_gone: "коридор исчез", delisted: "делистинг", time: "время", deadline: "время" };
+  const entryMark = (p, long, bot, extra) => markers.push({ time: snap(p.entry_ts), position: long ? "belowBar" : "aboveBar", color: "#8c98ff",
+    shape: long ? "arrowUp" : "arrowDown", size: 2, text: `вход ${long ? "L" : "S"} · ${bot}${extra || ""}` });
+  const allTrades = (d.trades || []).map(t => ({ ...t, bot: "ренж" })).concat((d.setup_trades || []).map(t => ({ ...t, bot: "сетап" })))
+    .concat((d.scalp_trades || []).map(t => ({ ...t, bot: "скальп" })))
+    .concat((d.rscalp_trades || []).map(t => ({ ...t, bot: "ренж-скальп" })))
+    .concat((d.pump_trades || []).map(t => ({ ...t, bot: "разгон" })))
+    .concat((d.spike_trades || []).map(t => ({ ...t, bot: "всплеск" })));
+  allTrades.forEach(t => {
+    const long = t.side === "long", tE = snap(t.entry_ts), tX = snap(t.exit_ts);
+    if (tX < first0) return;
+    const win = t.pnl >= 0;
+    const res = t.ret !== undefined && t.ret !== null ? `${t.ret >= 0 ? "+" : ""}${(t.ret * 100).toFixed(1)}%` : `${win ? "+" : ""}${t.pnl.toFixed(1)}$`;
+    if (tE >= first0) entryMark(t, long, t.bot);
+    markers.push({ time: tX, position: long ? "aboveBar" : "belowBar", color: win ? "#3ddc97" : "#ff6b6b", shape: "square", size: 2,
+      text: `выход ${res} · ${why[t.reason] || t.reason}` });
+    const t0 = Math.max(tE, first0), t1 = tX > t0 ? tX : t0 + step;
+    try {
+      const s = M.chart.addLineSeries({ color: win ? "#3ddc97" : "#ff6b6b", lineWidth: 2, lineStyle: 2, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false });
+      s.setData([{ time: t0, value: t.entry }, { time: t1, value: t.exit }]);
+      M.tradeLines.push(s);
+    } catch (e) {}
+  });
+  if (d.paper && snap(d.paper.entry_ts) >= first0) entryMark(d.paper, d.paper.side === "long", "ренж", " · открыта");
+  if (d.paper_setup && snap(d.paper_setup.entry_ts) >= first0) entryMark(d.paper_setup, d.paper_setup.side === "long", "сетап", " · открыта");
+  if (d.paper_scalp && snap(d.paper_scalp.entry_ts) >= first0) entryMark(d.paper_scalp, d.paper_scalp.side === "long", "скальп", " · открыта");
+  if (d.paper_rscalp && snap(d.paper_rscalp.entry_ts) >= first0) entryMark(d.paper_rscalp, d.paper_rscalp.side === "long", "ренж-скальп", " · открыта");
+  if (d.paper_pump && snap(d.paper_pump.entry_ts) >= first0) entryMark(d.paper_pump, d.paper_pump.side === "long", "разгон", " · открыта");
+  if (d.paper_spike && snap(d.paper_spike.entry_ts) >= first0) entryMark(d.paper_spike, d.paper_spike.side === "long", "всплеск", " · открыта");
+  const f = d.flow || {};
+  // метки «крупных сделок» с графика убраны (08.11, автор: по относительному порогу их десятки в обе стороны — «только мешает глазам»);
+  // список крупных сделок остался в боковой панели и во вкладке «Лента»
+  M.bursts = (f.bursts || []).slice();   // метки выносов собирает burstMarkers(): соседние — одна метка, на экране только крупнейшие
+  (f.signals || []).filter(x => x.kind === "spoof" || x.kind === "wall_filled").forEach(x => markers.push({ time: snap(x.ts), position: "aboveBar", color: "#8c98ff", shape: "circle", text: x.kind === "spoof" ? "спуф" : "стену съели" }));
+  (f.liqs || []).filter(x => x.usd >= (f.liq_thr || 0)).forEach(x => markers.push(liqMarker(x)));
+  const near = w => Math.abs(w.price / d.price - 1) <= 0.06;
+  (f.walls || []).filter(w => near(w) && w.outcome === "filled").slice(0, 4).forEach(w => line(w.price, "rgba(140,152,255,.7)", `съели $${k$(w.usd)}`, 1));
+  (d.marks || []).forEach(m => markers.push({ time: snap(m.ts), position: m.side < 0 ? "aboveBar" : "belowBar", color: "#e879f9", shape: "circle", text: `✏ ${m.kind || "метка"}` }));
+  const first = d.bars.length ? d.bars[0][0] : 0;
+  M.first = first;
+  M.base = markers.filter(m => m.time >= first).sort((a, b) => a.time - b.time);
+  M.liveMarkers = [];
+  M.thr = { big: f.big_thr || 1e4, liq: f.liq_thr || 5e3 };
+  M.since = d.flow_ts || Date.now() / 1000;
+  applyMarkers();
+  M.wallLines.forEach(l => M.candles.removePriceLine(l)); M.wallLines = new Map();
+  drawWalls(f.active_walls || [], d.price);
+  drawZones(d.zones, d.price);
+  M.chart.priceScale("right").applyOptions({ autoScale: true });   // шкалу могли растянуть руками — возвращаем автомасштаб
+  M.chart.timeScale().fitContent();
+  scheduleMarkers();   // видимый участок сменился — выносы отбираем заново
+}
+// ---------- живой график: свечи и ликвидации прямо с WebSocket (ленту сделок с 08.11 не слушаем: метки крупных сделок убраны) Bybit в браузере; стены, зоны и события — с сервера раз в 3 с ----------
+function snapTs(ts) { const step = { "1": 60, "5": 300, "15": 900, "60": 3600, "240": 14400, "D": 86400 }[M.interval]; return Math.floor(ts / step) * step; }
+// Выносы на графике. Раньше каждый вынос был отдельной меткой, и у шумной монеты (акции-токены — до 60 выносов в сутки) метки
+// закрывали весь график. Теперь метки выносов одной стороны стоят не ближе BURST_GAP_PX пикселей друг к другу: выносы рядом
+// (и с разных бирж) вливаются в самую крупную метку — «выносы ×4 $640k», — а на видимом участке остаётся BURST_MAX самых
+// крупных. Приблизишь график — групп станет больше и появятся те, что помельче.
+const BURST_MAX = 12, BURST_GAP_PX = 110;
+function burstGroups(list, step, gap) {
+  const cells = new Map();   // сначала по свечам и сторонам
+  for (const b of list) {
+    const t = Math.floor(b.ts / step) * step, key = b.side + t;
+    const c = cells.get(key) || { side: b.side, time: t, usd: 0, n: 0 };
+    c.usd += b.usd; c.n += 1; cells.set(key, c);
+  }
+  const out = [];            // от крупных к мелким: свеча ближе gap к уже взятой метке своей стороны вливается в неё
+  for (const c of [...cells.values()].sort((x, y) => y.usd - x.usd)) {
+    let near = null;
+    for (const g of out) if (g.side === c.side && Math.abs(g.time - c.time) < gap && (!near || Math.abs(g.time - c.time) < Math.abs(near.time - c.time))) near = g;
+    if (near) { near.usd += c.usd; near.n += c.n; } else out.push({ ...c });
+  }
+  return out;
+}
+function burstMarkers() {
+  if (!M.bursts.length || !M.chart) return [];
+  const step = { "1": 60, "5": 300, "15": 900, "60": 3600, "240": 14400, "D": 86400 }[M.interval] || 3600;
+  let from = -Infinity, to = Infinity, gap = step;
+  try {
+    const ts = M.chart.timeScale(), r = ts.getVisibleRange(), lr = ts.getVisibleLogicalRange();
+    if (r) { from = r.from; to = r.to; }
+    if (lr && ts.width() > 0 && lr.to > lr.from) gap = Math.max(1, Math.ceil(BURST_GAP_PX * (lr.to - lr.from) / ts.width())) * step;   // пиксели → свечи
+  } catch (e) {}
+  return burstGroups(M.bursts, step, gap).filter(g => g.time >= M.first && g.time >= from && g.time <= to)
+    .sort((x, y) => y.usd - x.usd).slice(0, BURST_MAX)
+    .map(g => ({ time: g.time, position: g.side === "Buy" ? "belowBar" : "aboveBar", color: "#ffb347", shape: "square",
+      text: g.n > 1 ? `выносы ×${g.n} $${k$(g.usd)}` : `вынос $${k$(g.usd)}` }));
+}
+function applyMarkers() {
+  if (!M.candles) return;
+  M.candles.setMarkers(M.base.concat(M.liveMarkers, burstMarkers()).sort((a, b) => a.time - b.time));
+}
+let markerTimer = null;
+function scheduleMarkers() {
+  if (markerTimer) return;
+  markerTimer = setTimeout(() => { markerTimer = null; if (M.liveMarkers.length > 300) M.liveMarkers = M.liveMarkers.slice(-300); applyMarkers(); }, 400);
+}
+function liqMarker(x) {
+  const long = x.side === "long";
+  return { time: snapTs(x.ts), position: long ? "belowBar" : "aboveBar", color: long ? "#ff9f43" : "#5aa9ff", shape: "circle",
+    text: `💥 ${long ? "лонги" : "шорты"} $${k$(x.usd)}` };
+}
+function drawWalls(walls, price) {
+  if (!M.candles) return;
+  const keep = new Set();
+  walls.filter(w => Math.abs(w.price / price - 1) <= 0.06).sort((a, b) => b.usd - a.usd).slice(0, 8).forEach(w => {
+    const key = `${w.side}:${w.price}`;
+    keep.add(key);
+    const title = `стена ${w.side === "ask" ? "продавца" : "покупателя"} $${k$(w.usd)} · ${(w.age_s / 60).toFixed(0)} мин`;
+    const old = M.wallLines.get(key);
+    if (old) old.applyOptions({ title });
+    else M.wallLines.set(key, M.candles.createPriceLine({ price: w.price, color: w.side === "ask" ? "rgba(255,107,107,.9)" : "rgba(61,220,151,.9)", lineWidth: 2, lineStyle: 0, axisLabelVisible: true, title }));
+  });
+  [...M.wallLines.keys()].filter(k => !keep.has(k)).forEach(k => { M.candles.removePriceLine(M.wallLines.get(k)); M.wallLines.delete(k); });
+}
+// возраст расчётного уровня ликвидации (16.11): сколько прошло с конца часа, когда на уровень легли первые позиции
+const liqAge = ts => {
+  if (!ts) return "";
+  const m = Math.max(0, (Date.now() / 1000 - ts) / 60);
+  return m < 60 ? `${Math.round(m)} мин` : m < 48 * 60 ? `${Math.floor(m / 60)} ч${m < 6 * 60 && Math.round(m % 60) ? " " + Math.round(m % 60) + " мин" : ""}` : `${Math.round(m / 1440)} д`;
+};
+const liqWhen = x => !x.ts ? "" : `появился ${liqAge(x.ts)} назад`
+  + (x.ts_main && x.ts_main - x.ts >= 2 * 3600 ? `, основная часть — ${liqAge(x.ts_main)} назад` : "");
+function drawZones(z, price) {
+  if (!M.candles) return;
+  M.zoneLines.forEach(l => M.candles.removePriceLine(l)); M.zoneLines = [];
+  if (!z) return;
+  M.zoneVersion = z.version;
+  const add = (p, color, width, title, style) => M.zoneLines.push(M.candles.createPriceLine({ price: p, color, lineWidth: width, lineStyle: style, axisLabelVisible: false, title }));
+  const mx = Math.max(1, ...(z.liq_long || []).map(x => x.usd), ...(z.liq_short || []).map(x => x.usd));
+  (z.liq_long || []).forEach(x => add(x.price, `rgba(255,159,67,${(0.3 + 0.6 * x.usd / mx).toFixed(2)})`, 1 + Math.round(2 * x.usd / mx), `ликв. лонгов ~$${k$(x.usd)}${x.ts ? " · " + liqAge(x.ts) : ""}`, 0));
+  (z.liq_short || []).forEach(x => add(x.price, `rgba(90,169,255,${(0.3 + 0.6 * x.usd / mx).toFixed(2)})`, 1 + Math.round(2 * x.usd / mx), `ликв. шортов ~$${k$(x.usd)}${x.ts ? " · " + liqAge(x.ts) : ""}`, 0));
+  (z.stops_above || []).forEach(x => add(x.price, "rgba(255,107,107,.75)", 1, `стопы шортов (${x.n} ${x.n === 1 ? "хай" : "хая"})`, 2));
+  (z.stops_below || []).forEach(x => add(x.price, "rgba(61,220,151,.75)", 1, `стопы лонгов (${x.n} ${x.n === 1 ? "лой" : "лоя"})`, 2));
+}
+function setLive(text, cls) { const el = $("#m-live"); if (el) { el.textContent = " · " + text; el.className = cls || "mut"; } }
+function liveStop() {
+  if (!M.live) return;
+  const l = M.live; M.live = null;
+  clearInterval(l.poll); clearInterval(l.ping); clearInterval(l.watch);
+  try { if (l.ws) l.ws.close(); } catch (e) {}
+}
+const BIV = { "1": "1m", "5": "5m", "15": "15m", "60": "1h", "240": "4h", "D": "1d" };
+function liveStart() {
+  liveStop();
+  if (M.tv) { setLive("TradingView", "mut"); return; }
+  if (!M.sym || !M.candles) return;
+  const sym = M.sym, iv = M.interval, d = M.data || {};
+  // биржа графика выбирается сервером: Binance Futures, где монета там есть (лента в разы больше), иначе Bybit
+  const live = { ws: null, poll: null, ping: null, watch: null, venue: d.venue || "bybit", exSym: d.ws_symbol || sym, scale: d.scale || 1, got: false, fails: 0, openedAt: Date.now(), lastMsg: 0 };
+  M.live = live;
+  const connect = () => {
+    if (M.live !== live) return;
+    const bn = live.venue === "binance_fut", s = live.exSym.toLowerCase(), k = live.scale;
+    let ws;
+    try {
+      // у фьючерсов Binance kline, aggTrade и forceOrder живут только на /market/stream (старый /stream подключается, но молчит)
+      ws = new WebSocket(bn ? `wss://fstream.binance.com/market/stream?streams=${s}@kline_${BIV[iv]}/${s}@forceOrder` : "wss://stream.bybit.com/v5/public/linear");
+    } catch (e) { setLive("⚠ браузер не открыл WebSocket", "dn"); return; }
+    live.ws = ws;
+    live.openedAt = Date.now();
+    setLive(`○ подключаюсь к ${bn ? "Binance Fut" : "Bybit"}…`, "mut");
+    ws.onopen = () => { if (!bn) ws.send(JSON.stringify({ op: "subscribe", args: [`kline.${iv}.${sym}`, `allLiquidation.${sym}`] })); };
+    ws.onmessage = ev => {
+      if (M.live !== live) return;
+      let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+      live.lastMsg = Date.now();
+      if (!live.got) setLive(`● live ${bn ? "Binance Fut" : "Bybit"}`, "up");
+      live.got = true;
+      if (bn) {
+        const x = m.data || {};
+        if (x.e === "kline" && x.k) onKline([{ start: x.k.t, open: +x.k.o * k, high: +x.k.h * k, low: +x.k.l * k, close: +x.k.c * k, volume: +x.k.v / k }]);
+        else if (x.e === "forceOrder" && x.o) onLiqs([{ T: x.o.T, S: x.o.S === "SELL" ? "Buy" : "Sell", p: +(x.o.ap || x.o.p) * k, v: +x.o.q / k }]);   // SELL = ликвидирован лонг
+        return;
+      }
+      const topic = m.topic || "";
+      if (topic.startsWith("kline.")) onKline(m.data || []);
+      else if (topic.startsWith("allLiquidation.")) onLiqs(m.data || []);
+    };
+    ws.onclose = () => {
+      if (M.live !== live) return;
+      if (!live.got && ++live.fails >= 2 && live.venue === "binance_fut") { live.venue = "bybit"; live.exSym = sym; live.scale = 1; setLive("⚠ Binance молчит, пробую Bybit", "dn"); }   // Binance из браузера не открылся — на Bybit
+      setTimeout(connect, 2000);
+    };
+    ws.onerror = () => { try { ws.close(); } catch (e) {} };
+  };
+  connect();
+  live.ping = setInterval(() => { if (live.venue !== "binance_fut" && live.ws && live.ws.readyState === 1) live.ws.send(JSON.stringify({ op: "ping" })); }, 20000);
+  live.watch = setInterval(() => {   // сторож: поток не отвечает — переподключаемся (после двух неудач Binance → Bybit)
+    if (M.live !== live) return;
+    const idle = Date.now() - Math.max(live.lastMsg, live.openedAt);
+    if (!live.got && idle > 15000) { setLive("⚠ поток молчит, пробую снова", "dn"); live.openedAt = Date.now(); try { live.ws && live.ws.close(); } catch (e) {} }
+    else if (live.got && idle > 90000) { setLive("⚠ поток затих, переподключаюсь", "dn"); live.got = false; live.openedAt = Date.now(); try { live.ws && live.ws.close(); } catch (e) {} }
+  }, 5000);
+  live.poll = setInterval(livePoll, 3000);
+  livePoll();
+}
+function onKline(items) {
+  if (!M.candles) return;
+  for (const k of items) {
+    const bar = { time: Math.floor(+k.start / 1000), open: +k.open, high: +k.high, low: +k.low, close: +k.close };
+    try {
+      M.candles.update(bar);
+      M.volume.update({ time: bar.time, value: +k.volume, color: bar.close >= bar.open ? "rgba(61,220,151,.35)" : "rgba(255,107,107,.35)" });
+    } catch (e) {}
+    const el = $("#m-price"); if (el) el.textContent = num(bar.close);
+  }
+}
+function onLiqs(items) {
+  let changed = false;
+  for (const x of items) {
+    const usd = (+x.p) * (+x.v);
+    if (usd >= M.thr.liq) { M.liveMarkers.push(liqMarker({ ts: +x.T / 1000, side: x.S === "Buy" ? "long" : "short", usd })); changed = true; }
+  }
+  if (changed) scheduleMarkers();
+}
+async function livePoll() {
+  if (!M.sym || !M.live || !M.candles) return;
+  let d;
+  try {
+    const r = await fetch(`/api/chart/live?symbol=${encodeURIComponent(M.sym)}&since=${M.since}&follow=1`, { cache: "no-store" });
+    d = await r.json();
+    if (!r.ok || d.error) return;
+  } catch (e) { return; }
+  if (!M.live || d.symbol !== M.sym) return;
+  M.since = d.ts;
+  M.thr = { big: d.big_thr || M.thr.big, liq: d.liq_thr || M.thr.liq };
+  drawWalls(d.active_walls || [], d.price);
+  if (d.zones && d.zones.version !== M.zoneVersion) drawZones(d.zones, d.price);
+  const ev = d.events || {};
+  const skip = M.live.venue;   // сделки и ликвидации биржи графика браузер уже видит сам по WebSocket
+  let changed = false;
+  (ev.bursts || []).forEach(b => { M.bursts.push(b); changed = true; });
+  if (M.bursts.length > 1500) M.bursts = M.bursts.sort((a, b) => a.ts - b.ts).slice(-1500);
+  (ev.liqs || []).filter(x => x.exchange !== skip && x.usd >= M.thr.liq).forEach(x => { M.liveMarkers.push(liqMarker(x)); changed = true; });
+  (ev.signals || []).filter(x => x.kind === "spoof" || x.kind === "wall_filled").forEach(x => { M.liveMarkers.push({ time: snapTs(x.ts), position: "aboveBar", color: "#8c98ff", shape: "circle", text: x.kind === "spoof" ? "спуф" : "стену съели" }); changed = true; });
+  if (changed) scheduleMarkers();
+  renderLive(d);
+}
+function renderLive(d) {
+  const el = $("#flow-live"); if (!el) return;
+  const bits = [];
+  const c = d.campaign;
+  if (c) bits.push(`<b class="${c.side === 'Buy' ? 'up' : 'dn'}">перетягивают ${c.side === 'Buy' ? 'вверх' : 'вниз'}</b>: $${k$(c.cum_usd)} за ${(c.duration_s / 60).toFixed(1)} мин (×${c.ratio.toFixed(0)} обычной минуты), темп $${k$(c.rate30)}/30с${c.fading ? ", <b class='dn'>затухает</b>" : ""}`);
+  const aw = (d.active_walls || []).slice().sort((a, b) => b.usd - a.usd).slice(0, 6);
+  if (aw.length) bits.push("стены сейчас: " + aw.map(w => `<span class="${w.side === 'ask' ? 'dn' : 'up'}">${w.side === 'ask' ? 'продавец' : 'покупатель'} ${num(w.price)} $${k$(w.usd)}</span>`).join(", "));
+  const z = d.zones || {};
+  const zl = (z.liq_long || []).slice(0, 2).map(x => `${num(x.price)} (~$${k$(x.usd)}${x.ts ? ", " + liqWhen(x) : ""})`).join(", ");
+  const zs = (z.liq_short || []).slice(0, 2).map(x => `${num(x.price)} (~$${k$(x.usd)}${x.ts ? ", " + liqWhen(x) : ""})`).join(", ");
+  if (zl || zs) bits.push(`<span class="mut">расчётные ликвидации:</span> ${zl ? `лонгов ниже — ${zl}` : ""}${zl && zs ? "; " : ""}${zs ? `шортов выше — ${zs}` : ""}`);
+  const sa = (z.stops_above || []).map(x => `${num(x.price)} (${x.n})`).join(", "), sb = (z.stops_below || []).map(x => `${num(x.price)} (${x.n})`).join(", ");
+  if (sa || sb) bits.push(`<span class="mut">стопы за равными хаями/лоями:</span> ${sa ? `над ${sa}` : ""}${sa && sb ? "; " : ""}${sb ? `под ${sb}` : ""}`);
+  bits.push(`<span class="mut">${d.book_label ? "стакан: " + esc(d.book_label) : (d.pinned_until ? "стакан подключается…" : "стакан не слушаем")} · лента: ${esc(d.exchange_label || "—")} · крупная сделка от $${k$(d.big_thr || 0)} · ${hhmm(d.ts)}</span>`);
+  el.innerHTML = bits.join("<br>");
+}
+function renderTV() {
+  $("#chart").hidden = true; $("#tv").hidden = false;
+  if (!window.TradingView) { $("#tv").innerHTML = '<div class="empty">виджет TradingView не загрузился — открой по ссылке</div>'; return; }
+  $("#tv").innerHTML = "";
+  M.tvWidget = new TradingView.widget({ container_id: "tv", symbol: `BYBIT:${M.sym}.P`, interval: M.interval === "D" ? "D" : M.interval, theme: "dark", style: "1", locale: "ru", autosize: true, timezone: "Etc/UTC", allow_symbol_change: true, hide_side_toolbar: false, withdateranges: true, studies: ["Volume@tv-basic-study"] });
+}
+function renderSide(d) {
+  const parts = [];
+  if (d.range) parts.push(`<h3>Коридор</h3>${num(d.range.lo)} – ${num(d.range.hi)} · ${(d.range.bars / 24).toFixed(1)} дн · касаний ${d.range.top}/${d.range.bot}<br>зона: <span class="z z-${d.range.zone}">${zoneName[d.range.zone]}</span>, позиция ${d.range.pos.toFixed(2)}`);
+  else parts.push(`<h3>Коридор</h3><span class="mut">не найден</span>`);
+  if (d.setups.length) parts.push(`<h3>Сетапы</h3>` + d.setups.map(s => `<div><b class="b${s.bias}">${esc(s.name)}</b> балл ${s.score} · с ${new Date(s.first_ts * 1000).toLocaleString("ru", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})} по ${num(s.first_price)}<ul>${s.factors.map(f => `<li>${esc(f)}</li>`).join("")}</ul></div>`).join(""));
+  if (d.paper) parts.push(`<h3>Бумажная позиция</h3>${d.paper.side} с ${num(d.paper.entry)} · стоп ${num(d.paper.stop)} · цель ${num(d.paper.tp)} · P&amp;L <span class="${d.paper.pnl >= 0 ? 'up' : 'dn'}">${d.paper.pnl.toFixed(2)}$</span>`);
+  if (d.trades.length) parts.push(`<h3>Бумажные сделки</h3><ul>` + d.trades.slice().reverse().map(t => `<li>${t.side} ${num(t.entry)} → ${num(t.exit)} <span class="${t.pnl >= 0 ? 'up' : 'dn'}">${t.pnl >= 0 ? '+' : ''}${t.pnl.toFixed(2)}$</span> <span class="kind">${esc(t.reason)}</span></li>`).join("") + `</ul>`);
+  if (d.paper_setup) parts.push(`<h3>Бумага по сетапу</h3>${d.paper_setup.side} с ${num(d.paper_setup.entry)} по «${esc(d.paper_setup.setup)}» (балл ${d.paper_setup.score}) · стоп ${num(d.paper_setup.stop)}${d.paper_setup.tp ? ` · цель ${num(d.paper_setup.tp)}` : ""} · P&amp;L <span class="${d.paper_setup.pnl >= 0 ? 'up' : 'dn'}">${d.paper_setup.pnl.toFixed(2)}$</span>`);
+  if ((d.setup_trades || []).length) parts.push(`<h3>Сделки по сетапам</h3><ul>` + d.setup_trades.slice().reverse().map(t => `<li>${t.side} ${num(t.entry)} → ${num(t.exit)} <span class="${t.pnl >= 0 ? 'up' : 'dn'}">${t.pnl >= 0 ? '+' : ''}${t.pnl.toFixed(2)}$</span> <span class="kind">${esc(t.setup)} · ${esc(t.reason)}</span></li>`).join("") + `</ul>`);
+  if (d.paper_scalp) parts.push(`<h3>Скальп-позиция</h3>${d.paper_scalp.side} с ${num(d.paper_scalp.entry)} по «${esc(d.paper_scalp.setup)}» · стоп ${num(d.paper_scalp.stop)} · цель ${num(d.paper_scalp.tp)} · P&amp;L <span class="${d.paper_scalp.pnl >= 0 ? 'up' : 'dn'}">${d.paper_scalp.pnl.toFixed(2)}$</span>`);
+  if ((d.scalp_trades || []).length) parts.push(`<h3>Скальп-сделки</h3><ul>` + d.scalp_trades.slice().reverse().map(t => `<li>${t.side} ${num(t.entry)} → ${num(t.exit)} <span class="${t.pnl >= 0 ? 'up' : 'dn'}">${t.pnl >= 0 ? '+' : ''}${t.pnl.toFixed(2)}$</span> <span class="kind">${esc(t.setup)} · ${esc(t.reason)}</span></li>`).join("") + `</ul>`);
+  if (d.paper_rscalp) parts.push(`<h3>Ренж-скальп</h3>${d.paper_rscalp.side} с ${num(d.paper_rscalp.entry)} · ${esc(d.paper_rscalp.setup)} · стоп ${num(d.paper_rscalp.stop)} · цель ${num(d.paper_rscalp.tp)} · P&amp;L <span class="${d.paper_rscalp.pnl >= 0 ? 'up' : 'dn'}">${d.paper_rscalp.pnl.toFixed(2)}$</span>`);
+  if ((d.rscalp_trades || []).length) parts.push(`<h3>Сделки ренж-скальпа</h3><ul>` + d.rscalp_trades.slice().reverse().map(t => `<li>${t.side} ${num(t.entry)} → ${num(t.exit)} <span class="${t.pnl >= 0 ? 'up' : 'dn'}">${t.pnl >= 0 ? '+' : ''}${t.pnl.toFixed(2)}$</span> <span class="kind">${esc(t.reason)}</span></li>`).join("") + `</ul>`);
+  if (d.paper_pump) parts.push(`<h3>Разгон тихой монеты</h3>${d.paper_pump.side} с ${num(d.paper_pump.entry)} · стоп ${num(d.paper_pump.stop)} · цель ${num(d.paper_pump.tp)} · P&amp;L <span class="${d.paper_pump.pnl >= 0 ? 'up' : 'dn'}">${d.paper_pump.pnl.toFixed(2)}$</span>`);
+  if ((d.pump_trades || []).length) parts.push(`<h3>Сделки книги разгона</h3><ul>` + d.pump_trades.slice().reverse().map(t => `<li>${t.side} ${num(t.entry)} → ${num(t.exit)} <span class="${t.pnl >= 0 ? 'up' : 'dn'}">${t.pnl >= 0 ? '+' : ''}${t.pnl.toFixed(2)}$</span> <span class="kind">${esc(t.reason)}</span></li>`).join("") + `</ul>`);
+  if (d.paper_spike) parts.push(`<h3>Всплеск часа</h3>${d.paper_spike.side} с ${num(d.paper_spike.entry)} · стоп ${num(d.paper_spike.stop)} · цель ${num(d.paper_spike.tp)} · P&amp;L <span class="${d.paper_spike.pnl >= 0 ? 'up' : 'dn'}">${d.paper_spike.pnl.toFixed(2)}$</span>`);
+  if ((d.spike_trades || []).length) parts.push(`<h3>Сделки книги всплеска</h3><ul>` + d.spike_trades.slice().reverse().map(t => `<li>${t.side} ${num(t.entry)} → ${num(t.exit)} <span class="${t.pnl >= 0 ? 'up' : 'dn'}">${t.pnl >= 0 ? '+' : ''}${t.pnl.toFixed(2)}$</span> <span class="kind">${esc(t.reason)}</span></li>`).join("") + `</ul>`);
+  if (d.alerts.length) parts.push(`<h3>Алерты</h3><ul>` + d.alerts.map(a => `<li><span class="ev">${new Date(a.ts * 1000).toLocaleString("ru", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})}</span> <span class="kind">${esc(a.kind)}</span> ${esc(a.detail)}</li>`).join("") + `</ul>`);
+  const f = d.flow || {};
+  $("#m-watch").hidden = !!f.book_label;   // стакан уже слушаем — кнопка не нужна; у монеты только с лентой она подключит стакан
+  if (f.collected) {
+    const c = f.campaign;
+    const two = (f.exchange_label || "").includes("+");
+    const tag = x => two && x.exchange ? `<span class="kind">${exName(x.exchange)}</span> ` : "";
+    if (c) parts.push(`<h3>Перетягивают ${c.side === 'Buy' ? 'вверх' : 'вниз'} ${tag(c)}</h3>влито $${k$(c.cum_usd)} за ${(c.duration_s / 60).toFixed(1)} мин (×${c.ratio.toFixed(0)} обычной минуты) · темп $${k$(c.rate30)}/30с против пика $${k$(c.peak_rate30)} · цена ${pct(c.change, 1)}${c.wave > 1 ? ` · волна ${c.wave}` : ""} · <b class="${c.fading ? 'dn' : 'up'}">${c.fading ? 'затухает' : 'идёт'}</b>`);
+    const aw = (f.active_walls || []).sort((a, b) => b.usd - a.usd).slice(0, 6);
+    const sg = (f.signals || []).slice(0, 8);
+    const bt = (f.big_trades || []).slice(0, 8);
+    parts.push(`<h3>${f.book_label ? "Лента и стакан" : "Лента"} <span class="kind">${esc(f.exchange_label || "")}</span></h3>` +
+      (f.book_label ? "" : `<div class="mut">стакан этой монеты сейчас не слушаем — только крупные сделки, выносы и перетягивания; «следить» подключит стакан</div>`) +
+      (sg.length ? `<ul class="sig">` + sg.map(x => `<li class="s${x.strength}"><time>${hhmm(x.ts)}</time> ${esc(x.text)}</li>`).join("") + `</ul>` : `<span class="mut">сигналов пока нет</span>`) +
+      (aw.length ? `<div style="margin-top:6px">стены сейчас: ` + aw.map(w => `<span class="${w.side === 'ask' ? 'dn' : 'up'}">${tag(w)}${w.side} ${num(w.price)} $${k$(w.usd)}</span>`).join(", ") + `</div>` : "") +
+      (bt.length ? `<div style="margin-top:6px">крупные сделки: ` + bt.map(t => `<span class="${t.side === 'Buy' ? 'up' : 'dn'}">${tag(t)}${hhmm(t.ts)} $${k$(t.usd)}</span>`).join(", ") + `</div>` : "") +
+      `<div id="flow-live" style="margin-top:6px" class="mut">живые данные подгружаются…</div>`);
+  } else {
+    parts.push(`<h3>Лента и стакан</h3><span class="mut">эта монета сейчас не в стакане коллектора${f.pinned_until ? " (запрошена, подключится в течение минуты)" : ""}</span><div id="flow-live" style="margin-top:6px"></div>`);
+  }
+  const marksHtml = (d.marks || []).map(m => `<li>${new Date(m.ts * 1000).toLocaleString("ru", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})} <b class="b${m.side}">${m.side > 0 ? "↑" : m.side < 0 ? "↓" : "·"}</b> ${esc(m.kind || "метка")} ${num(m.price)}${m.note ? " — " + esc(m.note) : ""}<span class="mark-x" data-del="${m.id}" title="удалить">✕</span></li>`).join("");
+  parts.push(`<h3>Метки${M.markMode ? ' <span class="kind">режим разметки: кликни по графику</span>' : ""}</h3>` + (marksHtml ? `<ul>${marksHtml}</ul>` : `<span class="mut">меток нет — нажми «✏️ Метка» и кликни по графику</span>`));
+  if (M.pending) {
+    const pt = new Date(M.pending.ts * 1000).toLocaleString("ru", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"});
+    parts.push(`<div class="markform"><b>Новая метка</b> · ${pt} · ${num(M.pending.price)}
+      <select id="mk-side"><option value="1">↑ лонг</option><option value="-1">↓ шорт</option><option value="0">· без направления</option></select>
+      <input id="mk-kind" list="mk-kinds" placeholder="что за ситуация"><datalist id="mk-kinds">${["вкат после закола хая", "вкат после закола лоя", "набор лимитом", "спуф", "вынос стопов", "пробой с ретестом", "набор шортов", "капитуляция", "стена держит", "другое"].map(k => `<option value="${k}">`).join("")}</datalist>
+      <input id="mk-note" placeholder="заметка (необязательно)">
+      <button id="mk-save">Сохранить</button> <button id="mk-cancel">Отмена</button></div>`);
+  }
+  $("#m-side").innerHTML = parts.join("");
+  const save = $("#mk-save");
+  if (save) save.addEventListener("click", async () => {
+    const body = { symbol: M.sym, ts: M.pending.ts, price: M.pending.price, interval: M.interval, side: +$("#mk-side").value, kind: $("#mk-kind").value, note: $("#mk-note").value };
+    const r = await fetch("/api/marks", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (r.ok) { M.pending = null; loadChart(); } else alert("не сохранилось: " + r.status);
+  });
+  const cancel = $("#mk-cancel");
+  if (cancel) cancel.addEventListener("click", () => { M.pending = null; renderSide(d); });
+  document.querySelectorAll("#m-side .mark-x").forEach(x => x.addEventListener("click", async () => {
+    await fetch("/api/marks/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: +x.dataset.del }) });
+    loadChart();
+  }));
+}
+document.addEventListener("click", e => {
+  const cell = e.target.closest("td.sym, b.sym, .card .head b");   // b.sym — список сигналов во вкладке «Лента»
+  if (cell && !e.target.closest("#modal")) { openChart(cell.textContent.trim().split(/\s+/)[0]); return; }   // в ячейке бывает метка биржи («ARBUSDT Bybit»): символ — первое слово
+  const b = e.target.closest("#modal button[data-int]");
+  if (b) { M.interval = b.dataset.int; document.querySelectorAll("#modal button[data-int]").forEach(x => x.classList.toggle("on", x === b)); loadChart(); }
+});
+$("#m-close").addEventListener("click", closeChart);
+$("#modal").addEventListener("click", e => { if (e.target.id === "modal") closeChart(); });
+$("#m-tv").addEventListener("click", () => { M.tv = !M.tv; $("#m-tv").classList.toggle("on", M.tv); loadChart(); });
+$("#m-mark").addEventListener("click", () => { M.markMode = !M.markMode; $("#m-mark").classList.toggle("on", M.markMode); if (!M.markMode) M.pending = null; if (M.data) renderSide(M.data); });
+$("#m-watch").addEventListener("click", async () => {
+  const r = await (await fetch("/api/flow/watch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ symbol: M.sym }) })).json();
+  if (!r.ok) alert(r.error || "не удалось"); else { $("#m-watch").textContent = "👁 подписана"; setTimeout(loadChart, 1500); }
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#modal").hidden) closeChart(); });
+
+$("#q").addEventListener("input", () => { render(); renderNews(); });
+$("#news-imp").addEventListener("change", loadNews);
+load();
+loadNews();
+loadSetupStats();
+// ---------- разбор сделок: тренажёр (09.11) ----------
+const R = { chart: null, candles: null, volume: null, lines: [], sit: null, bars: [], price: null, interval: "15", skip: [], active: "rv-stop", busy: false };
+const RV_BOT = { range: "ренж-бот", setups: "бот по сетапам" };
+const rvFmt = p => { if (p == null || !isFinite(p)) return "?"; const prec = p >= 1000 ? 1 : p >= 100 ? 2 : p >= 1 ? 4 : p >= 0.01 ? 6 : 8; return Number(p.toFixed(prec)); };
+const rvWhen = ts => new Date(ts * 1000).toLocaleString("ru", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const rvInputs = ["rv-stop", "rv-take", "rv-limit"];
+function rvActivate(id) {
+  R.active = id;
+  rvInputs.forEach(x => $("#" + x).classList.toggle("active", x === id));
+}
+function rvResetForm(clearSkip) {
+  if (clearSkip) R.skip = [];
+  document.querySelector('input[name="rv-dec"][value="skip"]').checked = true;
+  document.querySelector('input[name="rv-ord"][value="market"]').checked = true;
+  rvInputs.forEach(x => { $("#" + x).value = ""; });
+  $("#rv-note").value = "";
+  rvActivate("rv-stop");
+  rvLines();
+}
+function rvLines() {
+  if (!R.candles) return;
+  R.lines.forEach(l => R.candles.removePriceLine(l)); R.lines = [];
+  const add = (price, color, title, style = 2) => { if (price && isFinite(+price)) R.lines.push(R.candles.createPriceLine({ price: +price, color, lineWidth: 1, lineStyle: style, axisLabelVisible: true, title })); };
+  if (R.sit && R.sit.lo && R.sit.hi) { add(R.sit.hi, "rgba(255,179,71,.6)", "верх коридора", 0); add(R.sit.lo, "rgba(90,169,255,.6)", "низ коридора", 0); }
+  const order = (document.querySelector('input[name="rv-ord"]:checked') || {}).value;
+  if (order === "limit") add($("#rv-limit").value, "#8c98ff", "лимитка", 0);
+  add($("#rv-stop").value, "#ff6b6b", "стоп");
+  add($("#rv-take").value, "#3ddc97", "тейк");
+}
+function rvDraw() {
+  if (!R.candles) return;
+  const bars = R.bars;
+  const p = R.price || (bars.length ? bars[bars.length - 1][4] : 1);
+  const prec = p >= 1000 ? 1 : p >= 100 ? 2 : p >= 1 ? 4 : p >= 0.01 ? 6 : 8;
+  R.candles.applyOptions({ priceFormat: { type: "price", precision: prec, minMove: Math.pow(10, -prec) } });
+  R.candles.setData(bars.map(b => ({ time: b[0], open: b[1], high: b[2], low: b[3], close: b[4] })));
+  R.volume.setData(bars.map(b => ({ time: b[0], value: b[5], color: b[4] >= b[1] ? "rgba(61,220,151,.35)" : "rgba(255,107,107,.35)" })));
+  rvFit();
+  rvLines();
+}
+function rvFit() {   // новая монета или ТФ: свечи должны быть на экране, а не там, куда уехал масштаб на прошлой (колесо или шкала цены выключают автомасштаб)
+  if (!R.chart) return;
+  R.chart.priceScale("right").applyOptions({ autoScale: true });
+  R.chart.priceScale("vol").applyOptions({ autoScale: true });
+  R.chart.timeScale().resetTimeScale();
+  const n = R.bars.length;
+  if (n) R.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 130), to: n + 4 });
+}
+function rvInit() {
+  if (R.chart || !window.LightweightCharts) return;
+  R.chart = LightweightCharts.createChart($("#rv-chart"), {
+    layout: { background: { color: "#0f1419" }, textColor: "#8a97a8" },
+    grid: { vertLines: { color: "#1b222c" }, horzLines: { color: "#1b222c" } },
+    rightPriceScale: { borderColor: "#273242" }, timeScale: { borderColor: "#273242", timeVisible: true, secondsVisible: false },
+    crosshair: { mode: 0 }, autoSize: true,
+  });
+  R.candles = R.chart.addCandlestickSeries({ upColor: "#3ddc97", downColor: "#ff6b6b", borderVisible: false, wickUpColor: "#3ddc97", wickDownColor: "#ff6b6b" });
+  R.volume = R.chart.addHistogramSeries({ priceFormat: { type: "volume" }, priceScaleId: "vol" });
+  R.chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+  R.chart.subscribeClick(param => {           // клик по графику — цена в подсвеченное поле: стоп, тейк или лимитка
+    if (!param.point || !R.sit) return;
+    const price = R.candles.coordinateToPrice(param.point.y);
+    if (price == null || !isFinite(price)) return;
+    $("#" + R.active).value = rvFmt(price);
+    if (R.active === "rv-limit") document.querySelector('input[name="rv-ord"][value="limit"]').checked = true;
+    rvLines();
+    if (R.active === "rv-stop") rvActivate("rv-take");   // после стопа подсвечиваем тейк: два клика — и готово
+  });
+  rvInputs.forEach(id => { $("#" + id).addEventListener("focus", () => rvActivate(id)); $("#" + id).addEventListener("input", rvLines); });
+  document.querySelectorAll('input[name="rv-ord"]').forEach(r => r.addEventListener("change", () => { if (r.value === "limit" && r.checked) rvActivate("rv-limit"); rvLines(); }));
+  $("#rv-int").addEventListener("click", async e => {
+    const b = e.target.closest("button[data-rint]"); if (!b || !R.sit) return;
+    R.interval = b.dataset.rint;
+    document.querySelectorAll("#rv-int button").forEach(x => x.classList.toggle("on", x === b));
+    try {
+      const d = await (await fetch(`/api/review/bars?symbol=${encodeURIComponent(R.sit.symbol)}&interval=${R.interval}&end=${R.sit.ts}`, { cache: "no-store" })).json();
+      if (d.bars) { R.bars = d.bars; rvDraw(); }
+    } catch (err) {}
+  });
+  $("#rv-later").addEventListener("click", () => { if (R.sit) { R.skip.push(R.sit.key); rvLoad(); } });
+  $("#rv-fit").addEventListener("click", rvFit);
+  $("#rv-reset").addEventListener("click", () => { const had = R.skip.length; rvResetForm(true); if (had && !R.sit) rvLoad(); });
+  $("#rv-form").addEventListener("submit", rvSubmit);
+  $("#rv-list").addEventListener("click", async e => {
+    const x = e.target.closest(".rv-del"); if (!x) return;
+    await fetch("/api/review/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: +x.dataset.id }) });
+    rvList();
+    if (!R.sit) rvLoad();
+  });
+}
+async function rvLoad() {
+  if (R.busy) return;
+  R.busy = true;
+  $("#rv-st").textContent = "загружаю…";
+  try {
+    const d = await (await fetch(`/api/review/next?interval=${R.interval}&skip=${encodeURIComponent(R.skip.join(","))}`, { cache: "no-store" })).json();
+    if (d.error) throw new Error(d.error);
+    R.sit = d.situation;
+    $("#rv-sum").textContent = d.left ? `осталось ситуаций: ${d.left}` : "очередь пуста";
+    if (!R.sit) {
+      $("#rv-sym").textContent = "—";
+      $("#rv-st").textContent = R.skip.length ? "остальные отложены — «Очистить» вернёт их" : "новых ситуаций нет: как только у бота по сетапам закроется сделка, она появится здесь";
+      $("#rv-ctx").innerHTML = "";
+      R.bars = []; if (R.candles) { R.candles.setData([]); R.volume.setData([]); }
+      return;
+    }
+    R.bars = d.bars; R.price = d.price;
+    $("#rv-sym").textContent = `${R.sit.symbol} · ${RV_BOT[R.sit.bot] || R.sit.bot}`;
+    $("#rv-st").textContent = `момент: ${rvWhen(R.sit.ts)} · цена ${rvFmt(d.price)}${R.sit.open ? " · позиция ещё открыта" : ""}`;
+    const ctx = [];
+    if (R.sit.lo && R.sit.hi && d.price) ctx.push(`<b>Коридор</b> ${rvFmt(R.sit.lo)} – ${rvFmt(R.sit.hi)}, цена на ${Math.round((d.price - R.sit.lo) / (R.sit.hi - R.sit.lo) * 100)}% высоты`);
+    if (R.sit.setup) ctx.push(`<b>Карточка бота:</b> ${esc(R.sit.setup)}, балл ${R.sit.score}`);
+    (d.cards || []).forEach(c => ctx.push(`<b>${esc(c.name)}</b> балл ${c.score}, ${c.age_min} мин назад<ul>${c.factors.map(f => `<li>${esc(f)}</li>`).join("")}</ul>`));
+    $("#rv-ctx").innerHTML = ctx.join("<br>") || "карточек на тот момент не было";
+    rvResetForm(false);
+    rvDraw();
+  } catch (e) {
+    $("#rv-st").textContent = "ошибка: " + e;
+  } finally {
+    R.busy = false;
+  }
+}
+async function rvSubmit(e) {
+  e.preventDefault();
+  if (!R.sit) return;
+  const dec = document.querySelector('input[name="rv-dec"]:checked').value;
+  const ord = document.querySelector('input[name="rv-ord"]:checked').value;
+  const body = { bot: R.sit.bot, symbol: R.sit.symbol, ts: R.sit.ts, interval: R.interval, price: R.price, decision: dec, order: ord,
+    limit_price: ord === "limit" ? (+$("#rv-limit").value || null) : null, stop: +$("#rv-stop").value || null, take: +$("#rv-take").value || null, note: $("#rv-note").value.trim() };
+  if (dec !== "skip" && !body.stop && !confirm("Стоп не поставлен. Записать без стопа?")) return;
+  if (dec !== "skip" && body.stop) {                                    // стоп или тейк не с той стороны — скорее всего промах кликом
+    const ref = ord === "limit" && body.limit_price ? body.limit_price : R.price;
+    const who = dec === "long" ? "лонга" : "шорта";
+    if ((dec === "long" ? body.stop >= ref : body.stop <= ref) && !confirm(`Стоп ${rvFmt(body.stop)} ${dec === "long" ? "выше" : "ниже"} цены входа ${rvFmt(ref)} для ${who}. Точно?`)) return;
+    if (body.take && (dec === "long" ? body.take <= ref : body.take >= ref) && !confirm(`Тейк ${rvFmt(body.take)} ${dec === "long" ? "ниже" : "выше"} цены входа ${rvFmt(ref)} для ${who}. Точно?`)) return;
+  }
+  if (dec !== "skip" && ord === "limit" && !body.limit_price) { alert("Выбрана лимитка: кликни по графику, где её ставить"); rvActivate("rv-limit"); return; }
+  $("#rv-done").disabled = true;
+  try {
+    const r = await fetch("/api/review", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const d = await r.json();
+    if (!r.ok || d.error) throw new Error(d.error || r.status);
+    const b = d.bot;
+    const mine = dec === "skip" ? "пропустить" : `${dec === "long" ? "лонг" : "шорт"} ${ord === "limit" ? "лимиткой " + rvFmt(body.limit_price) : "по рынку"}${body.stop ? ", стоп " + rvFmt(body.stop) : ""}${body.take ? ", тейк " + rvFmt(body.take) : ""}`;
+    const botTxt = b ? `${b.side > 0 ? "лонг" : "шорт"} по ${rvFmt(b.entry)}${b.open ? ", позиция ещё открыта" : `, итог ${b.ret >= 0 ? "+" : ""}${(b.ret * 100).toFixed(1)}% (${b.reason})`}` : "нет данных";
+    $("#rv-last").innerHTML = `предыдущая, ${esc(R.sit.symbol)}: ты — <b>${esc(mine)}</b>; бот — ${esc(botTxt)}`;
+    rvList();
+    await rvLoad();
+  } catch (err) {
+    alert("не сохранилось: " + err);
+  } finally {
+    $("#rv-done").disabled = false;
+  }
+}
+async function rvList() {
+  try {
+    const d = await (await fetch("/api/review/list?limit=40", { cache: "no-store" })).json();
+    const dec = x => x.decision === "skip" ? "пропустить" : (x.decision === "long" ? "лонг" : "шорт") + (x.order_type === "limit" ? " лимиткой" : "");
+    const botTxt = x => x.bot_side == null ? "" : `${x.bot_side > 0 ? "лонг" : "шорт"}${x.bot_ret == null ? "" : ` ${x.bot_ret >= 0 ? "+" : ""}${(x.bot_ret * 100).toFixed(1)}%`}`;
+    $("#rv-list tbody").innerHTML = (d.reviews || []).map(x => `<tr><td>${rvWhen(x.created)}</td><td class="sym">${esc(x.symbol)}</td><td>${RV_BOT[x.bot] || x.bot}</td><td>${rvWhen(x.ts)}</td><td>${dec(x)}</td><td>${x.limit_price ? rvFmt(x.limit_price) : x.decision === "skip" ? "" : "рынок"}</td><td>${x.stop ? rvFmt(x.stop) : ""}</td><td>${x.take ? rvFmt(x.take) : ""}</td><td>${botTxt(x)}</td><td class="note">${esc(x.note || "")}</td><td><span class="rv-del" data-id="${x.id}" title="удалить">×</span></td></tr>`).join("")
+      || `<tr><td colspan="11" class="empty">разборов пока нет</td></tr>`;
+    $("#rv-sum").textContent = `осталось ситуаций: ${d.left} · разобрано ${d.total}`;
+  } catch (e) {}
+}
+function rvEnter() { rvInit(); if (!R.sit) rvLoad(); rvList(); }
+setInterval(load, 5000);
+setInterval(loadSetupStats, 600000);
+setInterval(loadNews, 30000);
+
+// ---------- лента и стакан ----------
+let flow = null;
+const hhmm = ts => new Date(ts * 1000).toLocaleTimeString("ru", {hour: "2-digit", minute: "2-digit"});
+const k$ = x => x == null ? "—" : x >= 1e6 ? (x / 1e6).toFixed(2) + "M" : (x / 1e3).toFixed(0) + "k";
+function renderFlow() {
+  if (!flow) return;
+  const st = flow.status;
+  if (!st && !(flow.bursts || []).length && !(flow.delta || []).length) { tabAvail("flow", false); return; }
+  tabAvail("flow", true);
+  const subs = (flow.subs || []).filter(x => x.op === "add").slice(0, 6).map(x => `${x.symbol}${x.why ? " (" + x.why + ")" : ""}`).join(", ");
+  const sts = flow.statuses || (st ? [st] : []);
+  $("#flow-sum").textContent = (sts.length
+    ? sts.map(s => `${s.label || s.exchange || "источник"}: стакан ${s.symbols} монет${s.tape ? `, лента ещё ${s.tape}` : ""}, сообщений ${s.msgs}, сделок ${s.trades}, стен ${s.walls_active}`).join(" · ")
+    : "коллектор в этом процессе не запущен, показываю базу") + (subs ? ` · подключены: ${subs}` : "");
+  const camps = (st && st.campaigns) || [];
+  $("#flow-camps tbody").innerHTML = camps.length ? camps.map(c => `<tr><td class="sym">${esc(c.symbol)} <span class="kind">${exName(c.exchange)}</span></td><td class="${c.side === 'Buy' ? 'up' : 'dn'}">${c.side === 'Buy' ? '↑ вверх' : '↓ вниз'}</td>
+    <td>$${k$(c.cum_usd)} <span class="mut">(×${c.ratio.toFixed(0)} обычной минуты)</span></td><td>$${k$(c.rate30)} / $${k$(c.peak_rate30)}</td><td>${pct(c.change, 1)}</td><td>${(c.duration_s / 60).toFixed(1)} мин</td><td>${c.wave}</td>
+    <td class="${c.fading ? 'dn' : 'up'}">${c.fading ? 'затухает' : 'идёт'}</td></tr>`).join("")
+    : `<tr><td colspan="8" class="empty">сейчас никого не перетягивают</td></tr>`;
+  const sigs = flow.signals || [];
+  badge("flow", sigs.filter(x => Date.now() / 1000 - x.ts < 3600).length || "");
+  $("#flow-signals").innerHTML = sigs.length ? filt(sigs).slice(0, 40).map(x => `<li class="s${x.strength}"><time>${hhmm(x.ts)}</time> <b class="sym">${esc(x.symbol)}</b> ${esc(x.text)}</li>`).join("")
+    : `<li class="empty">сигналов пока нет</li>`;
+  const side = s => `<span class="${s === 'Buy' || s === 'bid' ? 'up' : 'dn'}">${s === 'Buy' ? 'покупки' : s === 'Sell' ? 'продажи' : s}</span>`;
+  const xt = r => (sts.length > 1 && r.exchange) ? ` <span class="kind">${exName(r.exchange)}</span>` : "";
+  $("#flow-bursts tbody").innerHTML = (flow.bursts || []).length ? filt(flow.bursts).map(b => `<tr><td>${hhmm(b.ts)}</td><td class="sym">${esc(b.symbol)}${xt(b)}</td><td>${side(b.side)}</td><td>$${k$(b.usd)}</td><td>×${b.ratio.toFixed(0)}</td><td>${num(b.price)}</td></tr>`).join("")
+    : `<tr><td colspan="6" class="empty">выносов пока нет</td></tr>`;
+  $("#flow-big tbody").innerHTML = (flow.big_trades || []).length ? filt(flow.big_trades).map(t => `<tr><td>${hhmm(t.ts)}</td><td class="sym">${esc(t.symbol)}${xt(t)}</td><td>${side(t.side)}</td><td>$${k$(t.usd)}</td><td>${num(t.price)}</td></tr>`).join("")
+    : `<tr><td colspan="5" class="empty">крупных сделок пока нет</td></tr>`;
+  const walls = [...(flow.active_walls || []).map(w => ({...w, life_s: w.age_s, outcome: "стоит"})), ...(flow.walls || [])];
+  $("#flow-walls tbody").innerHTML = walls.length ? filt(walls).map(w => `<tr><td class="sym">${esc(w.symbol)}${xt(w)}</td><td>${side(w.side)}</td><td>${num(w.price)}</td><td>$${k$(w.usd)}</td><td>${(w.life_s / 60).toFixed(1)} мин</td><td class="${w.outcome === 'filled' ? 'up' : w.outcome === 'pulled' ? 'dn' : ''}">${w.outcome === 'filled' ? 'исполнена' : w.outcome === 'pulled' ? 'снята' : w.outcome}</td><td>${w.buy_usd != null ? `<span class="up">+$${k$(w.buy_usd)}</span> / <span class="dn">−$${k$(w.sell_usd)}</span>` : "—"}</td></tr>`).join("")
+    : `<tr><td colspan="7" class="empty">стен дольше минуты пока нет</td></tr>`;
+  $("#flow-delta tbody").innerHTML = (flow.delta || []).length ? filt(flow.delta).map(d => { const tot = d.buy + d.sell, dl = tot ? (d.buy - d.sell) / tot : 0; return `<tr><td class="sym">${esc(d.symbol)}${xt(d)}</td><td>$${k$(d.buy)}</td><td>$${k$(d.sell)}</td><td>${pct(dl, 0)}</td><td>${d.n}</td><td>${d.big}</td></tr>`; }).join("")
+    : `<tr><td colspan="6" class="empty">лента ещё не накопилась</td></tr>`;
+}
+async function loadFlow() {
+  try { flow = await (await fetch("/api/flow", {cache: "no-store"})).json(); renderFlow(); } catch (e) {}
+}
+loadFlow();
+setInterval(loadFlow, 15000);
+$("#q").addEventListener("input", renderFlow);
+</script>
+</body>
+</html>

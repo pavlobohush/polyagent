@@ -1,0 +1,10 @@
+.venv/
+data/*
+!data/setup_stats.json
+.env
+__pycache__/
+*.pyc
+tests/
+*.bat
+README.md
+.git/

@@ -1,0 +1,20 @@
+# secrets: never commit
+.env
+.env.*
+!.env.example
+
+# collected data, logs and trade history
+data/*
+!data/setup_stats.json
+!data/research/
+data/research/*
+!data/research/multibot_filters.json
+*.db
+*.db-*
+*.log
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
